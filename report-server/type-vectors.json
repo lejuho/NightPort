@@ -1,0 +1,1887 @@
+[
+  {
+    "name": "nested-valid",
+    "args": [
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "bytes",
+        "hex": "0001FEff"
+      },
+      {
+        "kind": "array",
+        "items": [
+          {
+            "kind": "uint64",
+            "value": "0"
+          },
+          {
+            "kind": "uint64",
+            "value": "18446744073709551615"
+          }
+        ]
+      },
+      {
+        "kind": "struct",
+        "fields": {
+          "enabled": {
+            "kind": "boolean",
+            "value": false
+          },
+          "nested": {
+            "kind": "struct",
+            "fields": {
+              "tag": {
+                "kind": "bytes",
+                "hex": "ff"
+              },
+              "values": {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "boolean",
+                    "value": true
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "empty-containers",
+    "args": [
+      {
+        "kind": "bytes",
+        "hex": ""
+      },
+      {
+        "kind": "array",
+        "items": []
+      },
+      {
+        "kind": "struct",
+        "fields": {}
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "false-is-boolean",
+    "args": [
+      {
+        "kind": "boolean",
+        "value": false
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "string-bool",
+    "args": [
+      {
+        "kind": "boolean",
+        "value": "true"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "numeric-bool",
+    "args": [
+      {
+        "kind": "boolean",
+        "value": 1
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "odd-hex",
+    "args": [
+      {
+        "kind": "bytes",
+        "hex": "f"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "prefixed-hex",
+    "args": [
+      {
+        "kind": "bytes",
+        "hex": "0x01"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid-hex",
+    "args": [
+      {
+        "kind": "bytes",
+        "hex": "gg"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "nonstring-hex",
+    "args": [
+      {
+        "kind": "bytes",
+        "hex": 1
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "bytes-over-limit",
+    "args": [
+      {
+        "kind": "bytes",
+        "hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "uint-overflow",
+    "args": [
+      {
+        "kind": "uint64",
+        "value": "18446744073709551616"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "numeric-uint",
+    "args": [
+      {
+        "kind": "uint64",
+        "value": 1
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "raw-js",
+    "args": [
+      "alert(1)"
+    ],
+    "valid": false
+  },
+  {
+    "name": "array-raw-number",
+    "args": [
+      {
+        "kind": "array",
+        "items": [
+          1
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "array-over-limit",
+    "args": [
+      {
+        "kind": "array",
+        "items": [
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "extra-field",
+    "args": [
+      {
+        "kind": "boolean",
+        "value": true,
+        "script": "evil()"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unknown",
+    "args": [
+      {
+        "kind": "opaque",
+        "value": "x"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "field-injection",
+    "args": [
+      {
+        "kind": "struct",
+        "fields": {
+          "x\";evil()": {
+            "kind": "boolean",
+            "value": true
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "field-proto",
+    "args": [
+      {
+        "kind": "struct",
+        "fields": {
+          "__proto__": {
+            "kind": "boolean",
+            "value": true
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "too-many-fields",
+    "args": [
+      {
+        "kind": "struct",
+        "fields": {
+          "f0": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f1": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f2": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f3": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f4": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f5": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f6": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f7": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f8": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f9": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f10": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f11": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f12": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f13": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f14": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f15": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f16": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f17": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f18": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f19": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f20": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f21": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f22": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f23": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f24": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f25": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f26": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f27": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f28": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f29": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f30": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f31": {
+            "kind": "boolean",
+            "value": true
+          },
+          "f32": {
+            "kind": "boolean",
+            "value": true
+          }
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "depth-eight",
+    "args": [
+      {
+        "kind": "array",
+        "items": [
+          {
+            "kind": "array",
+            "items": [
+              {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "array",
+                    "items": [
+                      {
+                        "kind": "array",
+                        "items": [
+                          {
+                            "kind": "array",
+                            "items": [
+                              {
+                                "kind": "array",
+                                "items": [
+                                  {
+                                    "kind": "array",
+                                    "items": [
+                                      {
+                                        "kind": "boolean",
+                                        "value": true
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "depth-nine",
+    "args": [
+      {
+        "kind": "array",
+        "items": [
+          {
+            "kind": "array",
+            "items": [
+              {
+                "kind": "array",
+                "items": [
+                  {
+                    "kind": "array",
+                    "items": [
+                      {
+                        "kind": "array",
+                        "items": [
+                          {
+                            "kind": "array",
+                            "items": [
+                              {
+                                "kind": "array",
+                                "items": [
+                                  {
+                                    "kind": "array",
+                                    "items": [
+                                      {
+                                        "kind": "array",
+                                        "items": [
+                                          {
+                                            "kind": "boolean",
+                                            "value": true
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "total-node-budget",
+    "args": [
+      {
+        "kind": "array",
+        "items": [
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          }
+        ]
+      },
+      {
+        "kind": "array",
+        "items": [
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          }
+        ]
+      },
+      {
+        "kind": "array",
+        "items": [
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          }
+        ]
+      },
+      {
+        "kind": "array",
+        "items": [
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          },
+          {
+            "kind": "boolean",
+            "value": true
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "args-over-limit",
+    "args": [
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      },
+      {
+        "kind": "boolean",
+        "value": true
+      }
+    ],
+    "valid": false
+  }
+]
