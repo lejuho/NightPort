@@ -16,6 +16,21 @@ object NightPortArguments {
         fun expression(x: JSONObject, depth: Int): String {
             require(depth <= 8 && ++nodes <= 256) { "입력 깊이/노드 제한 초과" }
             return when (x.getString("kind")) {
+                "string" -> {
+                    fields(x, listOf("kind", "value"))
+                    val v = x.get("value")
+                    require(v is String) { "String value required" }
+                    var i = 0
+                    while (i < v.length) {
+                        val c = v[i++]
+                        if (Character.isHighSurrogate(c)) {
+                            require(i < v.length && Character.isLowSurrogate(v[i])) { "Invalid Unicode surrogate" }
+                            i++
+                        } else require(!Character.isLowSurrogate(c)) { "Invalid Unicode surrogate" }
+                    }
+                    require(v.toByteArray(Charsets.UTF_8).size <= 4096) { "String exceeds 4096 UTF-8 bytes" }
+                    JSONObject.quote(v).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+                }
                 "uint64" -> {
                     fields(x, listOf("kind", "value"))
                     val v = x.get("value")

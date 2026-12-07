@@ -14,6 +14,12 @@ fn value(v: &Value, depth: usize, nodes: &mut usize) -> Result<()> {
     *nodes += 1;
     ensure!(depth <= 8 && *nodes <= 256, "argument complexity exceeded");
     match v["kind"].as_str().context("kind required")? {
+        "string" => {
+            fields(v, &["kind", "value"])?;
+            // Rust strings contain valid Unicode; len() counts UTF-8 bytes.
+            let s = v["value"].as_str().context("string value required")?;
+            ensure!(s.len() <= 4096, "string exceeds 4096 UTF-8 bytes");
+        }
         "uint64" => { fields(v, &["kind", "value"])?; super::decimal(&v["value"], 64)?; }
         "boolean" => { fields(v, &["kind", "value"])?; ensure!(v["value"].is_boolean(), "boolean required"); }
         "bytes" => {
@@ -47,6 +53,35 @@ pub fn validate(args: &Value) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn strings_accept_unicode_and_nested_values() {
+        for s in ["", "Hello NightPort", "안녕하세요", "🌙🔐🚀", "\"\\\n\t\0"] {
+            let args = serde_json::json!([{"kind":"string","value":s}]);
+            super::validate(&args).unwrap();
+        }
+        super::validate(&serde_json::json!([{"kind":"struct","fields":{
+            "texts":{"kind":"array","items":[{"kind":"string","value":"🌙"}]}
+        }}])).unwrap();
+    }
+    #[test]
+    fn strings_enforce_utf8_limit_and_exact_shape() {
+        for (text, valid) in [("a".repeat(4096),true),("a".repeat(4097),false),
+                              ("🌙".repeat(1024),true),("🌙".repeat(1025),false)] {
+            assert_eq!(super::validate(&serde_json::json!([{"kind":"string","value":text}])).is_ok(),valid);
+        }
+        for bad in [serde_json::json!({"kind":"string","value":42}),
+                    serde_json::json!({"kind":"string","value":null}),
+                    serde_json::json!({"kind":"string","value":"x","extra":true})] {
+            assert!(super::validate(&serde_json::json!([bad])).is_err());
+        }
+    }
+    #[test]
+    fn strings_reject_lone_surrogates_in_json() {
+        for encoded in [r#"[{"kind":"string","value":"\ud800"}]"#,
+                        r#"[{"kind":"string","value":"\udc00"}]"#] {
+            assert!(serde_json::from_str::<serde_json::Value>(encoded).is_err());
+        }
+    }
     #[test]
     fn shared_vectors() {
         let vectors: serde_json::Value = serde_json::from_str(include_str!("../../report-server/type-vectors.json")).unwrap();

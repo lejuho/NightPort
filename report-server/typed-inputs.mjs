@@ -11,6 +11,20 @@ export function decimal(value, bits) {
 function expression(x, depth, budget) {
   check(depth <= 8 && ++budget.nodes <= 256 && object(x), '입력 깊이/노드 제한 초과 또는 잘못된 객체');
   switch(x.kind) {
+    case 'string': {
+      shape(x,['kind','value']);
+      check(typeof x.value === 'string','String value required');
+      // Reject lone UTF-16 surrogates before UTF-8 encoding on either platform.
+      for(let i=0;i<x.value.length;i++) {
+        const n=x.value.charCodeAt(i);
+        if(n>=0xd800&&n<=0xdbff) {
+          const next=x.value.charCodeAt(++i);
+          check(next>=0xdc00&&next<=0xdfff,'Invalid Unicode surrogate');
+        } else check(n<0xdc00||n>0xdfff,'Invalid Unicode surrogate');
+      }
+      check(Buffer.byteLength(x.value,'utf8')<=4096,'String exceeds 4096 UTF-8 bytes');
+      return JSON.stringify(x.value).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+    }
     case 'uint64': shape(x,['kind','value']); return decimal(x.value,64)+'n';
     case 'boolean': shape(x,['kind','value']); check(typeof x.value === 'boolean','Boolean 값 필요'); return String(x.value);
     case 'bytes': {

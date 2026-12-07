@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "name": "official-hello-world",
+  "circuit": "storeMessage",
+  "blockTimeSecs": 1788000600,
+  "cases": [
+    {
+      "id": "empty",
+      "circuit": "storeMessage",
+      "args": [
+        {
+          "kind": "string",
+          "value": ""
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      }
+    },
+    {
+      "id": "ascii",
+      "circuit": "storeMessage",
+      "args": [
+        {
+          "kind": "string",
+          "value": "Hello NightPort"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      }
+    },
+    {
+      "id": "korean",
+      "circuit": "storeMessage",
+      "args": [
+        {
+          "kind": "string",
+          "value": "안녕하세요, 미드나잇!"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      }
+    },
+    {
+      "id": "emoji",
+      "circuit": "storeMessage",
+      "args": [
+        {
+          "kind": "string",
+          "value": "🌙🔐🚀"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      }
+    },
+    {
+      "id": "escaping",
+      "circuit": "storeMessage",
+      "args": [
+        {
+          "kind": "string",
+          "value": "quote: \" / backslash: \\ / newline:\n / tab:\t"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      }
+    },
+    {
+      "id": "ascii-after",
+      "circuit": "storeMessage",
+      "args": [
+        {
+          "kind": "string",
+          "value": "Hello NightPort"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      }
+    }
+  ]
+}
