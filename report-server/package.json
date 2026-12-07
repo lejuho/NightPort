@@ -1,0 +1,13 @@
+{
+  "name": "nightport-verified-session",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test server.test.mjs manifest.test.mjs typed-inputs.test.mjs rejection-policy.test.mjs suite.test.mjs execution-comparison.test.mjs"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "@midnight-ntwrk/compact-runtime": "0.16.0"
+  }
+}

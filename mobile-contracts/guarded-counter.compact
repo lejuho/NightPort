@@ -1,0 +1,12 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+export ledger total: Counter;
+witness localSecret(): Uint<8>;
+
+// 정적인 테스트 값입니다. 실제 비밀/인증 설계 예제가 아닙니다.
+export circuit add(amount: Uint<64>): [] {
+    assert(localSecret() == 42, "NIGHTPORT_SECRET_MISMATCH");
+    assert(amount > 0 && amount <= 10, "NIGHTPORT_AMOUNT_RANGE");
+    total.increment(disclose(amount as Uint<16>));
+}

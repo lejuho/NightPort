@@ -1,0 +1,13 @@
+pragma language_version 0.23.0;
+
+import CompactStandardLibrary;
+
+// 기존 counter와 다른 원장 구조: 두 개의 독립 카운터.
+export ledger leftCount: Counter;
+export ledger rightCount: Counter;
+
+// 인자/witness 없이 두 원장 위치를 서로 다른 값만큼 변경합니다.
+export circuit advance(): [] {
+    leftCount.increment(2);
+    rightCount.increment(3);
+}

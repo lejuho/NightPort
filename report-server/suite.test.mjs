@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {Readable} from 'node:stream';
+import {once} from 'node:events';
+import {createSession,sha} from './server.mjs';
+import {validateManifest} from './manifest-validation.mjs';
+
+async function harness(t,ttlMs=60000,compare=false) {
+  const root=await mkdtemp(path.join(os.tmpdir(),'nightport-suite-'));const fixture=path.join(root,'fixture');await mkdir(fixture);
+  for(const p of ['c.js','p','v','z'])await writeFile(path.join(fixture,p),p);
+  const cases=[{id:'normal',expect:{outcome:'prove'}},
+    {id:'reject',expect:{outcome:'reject',stage:'execute',code:'NIGHTPORT_EXPECTED'}},
+    {id:'after',expect:{outcome:'prove'}}].map(c=>({...c,circuit:'check',args:[],witnesses:{}}));
+  const m={schema:2,compatibility:{compactc:'0.31.0',compactRuntime:'0.16.0',kuira:'0.1.0-alpha05'},
+    contract:{name:'suite',js:'c.js',circuits:[{name:'check',prover:'p',verifier:'v',zkir:'z'}]},
+    environment:{networkId:'undeployed',contractAddress:'11'.repeat(32),coinPublicKeyHex:'00'.repeat(32),blockTimeSecs:1796643283,constructorArgs:[],initialPrivateState:'{}'},cases};
+  if(compare)m.executionComparison={mode:'proof-data-v1'};
+  const manifestPath=path.join(fixture,'manifest.json');await writeFile(manifestPath,JSON.stringify(m));
+  const inputs=[];
+  const native=async(_,input,snapshot,output)=>{
+    inputs.push(input);
+    const idx=JSON.parse(await readFile(path.join(input,'bundle-index.json'),'utf8'));
+    assert.equal(idx.cases.length,1);
+    const report={adapterVersion:3,contractName:'suite',circuitId:'check',status:'PASS',independentlyVerified:true,scope:'single-contract-call-proof-only',
+      transactionSha256:sha(Buffer.from(await readFile(path.join(input,'proven.tx.hex'),'utf8'),'hex')),
+      bundleIndexSha256:sha(await readFile(path.join(input,'bundle-index.json'))),verifierKeySha256:sha(await readFile(path.join(snapshot,'v'))),verifyMs:1,
+      negativeControls:{zeroProof:'REJECTED',changedProof:'REJECTED',changedAddress:'REJECTED'}};
+    await writeFile(output,JSON.stringify(report));return {code:0};
+  };
+  const session=await createSession({manifestPath,reportsDir:path.join(root,'reports'),native,reference:async fixture=>{const m=JSON.parse(await readFile(path.join(fixture,'manifest.json'),'utf8'));assert.equal(m.executionComparison.mode,'proof-data-v1');return m.cases[0].expect.outcome==='reject'?{outcome:'error',errorCode:'NIGHTPORT_EXPECTED'}:{outcome:'success',proofData:{input:[],output:[],public_transcript:[],private_transcript_outputs:[]}};},executable:'mock',ttlMs,log(){}});
+  const memory=process.env.NIGHTPORT_TEST_IN_MEMORY==='1';
+  if(!memory){session.server.listen(0,'127.0.0.1');await once(session.server,'listening');}
+  const origin=`http://127.0.0.1:${memory?8787:session.server.address().port}`;
+  const request=async(route,body)=>{
+    if(!memory){const r=await fetch(origin+route,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return {status:r.status,bytes:Buffer.from(await r.arrayBuffer())};}
+    const req=Readable.from(body?[Buffer.from(JSON.stringify(body))]:[]);req.url=route;req.method=body?'POST':'GET';req.headers={'content-type':'application/json'};
+    let status,bytes;const res={headersSent:false,destroyed:false,writeHead(c){status=c;this.headersSent=true;},end(b){bytes=Buffer.from(b??'');}};
+    await session.handleRequest(req,res);return {status,bytes};
+  };
+  if(ttlMs>0)assert.equal((await request(session.prefix+'/start',{clientRunId:'11111111-1111-4111-8111-111111111111'})).status,200);
+  t.after(async()=>{await session.waitForWork();if(!memory){session.server.closeAllConnections();await new Promise(r=>session.server.close(r));}await rm(root,{recursive:true,force:true});});
+  return {session,m,inputs,request,json:async(route,body)=>JSON.parse((await request(route,body)).bytes)};
+}
+test('suite completes isolated proof/rejection/proof cases and persists aggregate',async t=>{
+  const h=await harness(t);const parent=await h.json(h.session.prefix+'/bundle');
+  assert.equal((await h.request(h.session.prefix+'/start',{clientRunId:'11111111-1111-4111-8111-111111111111'})).status,200);
+  assert.equal((await h.request(h.session.prefix+'/start',{clientRunId:'22222222-2222-4222-8222-222222222222'})).status,409);
+  assert.equal(sha((await h.request(h.session.prefix+'/bundle')).bytes),h.session.bundleHash);
+  assert.equal((await h.json(h.session.prefix+'/summary')).status,'INCOMPLETE');
+  for(let i=0;i<3;i++){
+    const c=parent.suite.cases[i];const response=await h.request(c.basePath+'/bundle');
+    assert.equal(sha(response.bytes),c.bundleHash);const idx=JSON.parse(response.bytes);
+    assert.deepEqual(idx.cases,[parent.cases[i]]);
+    const body={bundleHash:c.bundleHash,caseId:c.caseId,...(i===1?{kind:'execution-observation',observation:{outcome:'error',stage:'execute',errorType:'CircuitExecutionException',errorCode:'NIGHTPORT_EXPECTED'}}:{transactionHex:'aabb'})};
+    const accepted=await h.json(c.basePath+'/reports',body);assert.ok(accepted.runId);
+    assert.equal((await h.json(c.basePath+'/reports',body)).runId,accepted.runId);
+    await h.session.waitForWork();
+    const s=await h.json(h.session.prefix+'/summary');assert.equal(s.passed,i+1);assert.equal(s.pending,2-i);
+  }
+  const saved=JSON.parse(await readFile(path.join(h.session.sessionDir,'summary.json'),'utf8'));
+  assert.equal(saved.status,'PASS');assert.equal(saved.independentlyVerifiedProofs,2);
+  assert.equal(h.inputs.length,2);assert.notEqual(h.inputs[0],h.inputs[1]);
+  for(const c of saved.cases)assert.equal(JSON.parse(await readFile(path.join(h.session.sessionDir,c.resultPath),'utf8')).caseId,c.caseId);
+});
+test('cross-case uploads rejected and unexpected rejection cannot produce suite PASS',async t=>{
+  const h=await harness(t);const parent=await h.json(h.session.prefix+'/bundle');const [a,b]=parent.suite.cases;
+  assert.equal((await h.request(b.basePath+'/reports',{bundleHash:a.bundleHash,caseId:a.caseId,transactionHex:'ff'})).status,400);
+  await h.json(b.basePath+'/reports',{bundleHash:b.bundleHash,caseId:b.caseId,kind:'execution-observation',observation:{outcome:'success',stage:'execute'}});
+  let s=await h.json(h.session.prefix+'/summary');assert.equal(s.status,'INCOMPLETE');assert.equal(s.failed,1);
+  for(const c of [a,parent.suite.cases[2]]){await h.json(c.basePath+'/reports',{bundleHash:c.bundleHash,caseId:c.caseId,transactionHex:'ff'});await h.session.waitForWork();}
+  s=await h.json(h.session.prefix+'/summary');assert.equal(s.status,'FAIL');assert.equal(s.pending,0);
+});
+test('suite expiry applies to parent and child; duplicate cases rejected',async t=>{
+  const h=await harness(t,-1);assert.equal((await h.request(h.session.prefix+'/bundle')).status,410);
+  const saved=JSON.parse(await readFile(path.join(h.session.sessionDir,'bundle-index.json'),'utf8'));
+  assert.equal((await h.request(saved.suite.cases[0].basePath+'/bundle')).status,410);
+  const duplicate=structuredClone(h.m);duplicate.cases[1].id=duplicate.cases[0].id;assert.throws(()=>validateManifest(duplicate));
+  const many=structuredClone(h.m);many.cases=Array.from({length:17},(_,i)=>({...h.m.cases[0],id:String(i)}));assert.throws(()=>validateManifest(many));
+});
+
+test('suite propagates comparison requirement and aggregates matches',async t=>{
+ const h=await harness(t,60000,true);const parent=await h.json(h.session.prefix+'/bundle');
+ assert.equal(parent.executionComparison.mode,'proof-data-v1');
+ for(let i=0;i<3;i++){
+  const c=parent.suite.cases[i];const body={bundleHash:c.bundleHash,caseId:c.caseId,...(i===1?{kind:'execution-observation',observation:{outcome:'error',stage:'execute',errorType:'CircuitExecutionException',errorCode:'NIGHTPORT_EXPECTED'}}:{transactionHex:'aabb',execution:{outcome:'success',proofData:{input:[],output:[],public_transcript:[],private_transcript_outputs:[]}}})};
+  await h.json(c.basePath+'/reports',body);await h.session.waitForWork();
+ }
+ const summary=await h.json(h.session.prefix+'/summary');assert.equal(summary.status,'PASS');assert.equal(summary.executionMatches,3);
+});

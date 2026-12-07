@@ -1,0 +1,10 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {validateManifest} from './manifest-validation.mjs';
+const input=path.resolve(process.argv[2]??'../nightport-fixture-types-suite/manifest.json');
+const m=JSON.parse((await fs.readFile(input,'utf8')).replace(/^\uFEFF/,''));
+m.executionComparison={mode:'proof-data-v1'};
+validateManifest(m);
+const output=path.join(path.dirname(input),'manifest.equivalence.json');
+await fs.writeFile(output,JSON.stringify(m,null,2));
+console.log(output);

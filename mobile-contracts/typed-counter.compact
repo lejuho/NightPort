@@ -1,0 +1,20 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+export struct Payload {
+    enabled: Boolean;
+    tag: Bytes<4>;
+    values: Vector<2, Uint<64>>;
+}
+
+export ledger total: Counter;
+witness localSecret(): Uint<8>;
+
+export circuit checkInputs(flag: Boolean, tag: Bytes<4>, values: Vector<2, Uint<64>>, payload: Payload): [] {
+    assert(localSecret() == 42, "NIGHTPORT_SECRET_MISMATCH");
+    assert(flag, "NIGHTPORT_BOOLEAN");
+    assert(tag == payload.tag, "NIGHTPORT_BYTES");
+    assert(values[0] == payload.values[0] && values[1] == payload.values[1], "NIGHTPORT_ARRAY");
+    assert(payload.enabled, "NIGHTPORT_STRUCT");
+    total.increment(1);
+}
