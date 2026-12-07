@@ -23,7 +23,8 @@ export async function prepareBundle(managed, configFile, output) {
     let manifest;
     for(let i=0;i<c.cases.length;i++) {
       const target=path.join(stage,String(i));
-      await packCompiled(managed,target,c.name,c.circuit,null,c.cases[i]);
+      if(c.circuit !== undefined && c.circuit !== c.cases[i].circuit)throw Error('config.circuit and case circuit disagree; omit config.circuit for a multi-circuit suite');
+      await packCompiled(managed,target,c.name,c.cases[i].circuit,null,c.cases[i]);
       const m=await readJson(path.join(target,'manifest.json'));
       if(!manifest)manifest=m;
     }
@@ -31,8 +32,7 @@ export async function prepareBundle(managed, configFile, output) {
     manifest.executionComparison={mode:'proof-data-v1'};
     manifest.environment.blockTimeSecs=c.blockTimeSecs??1788000600;
     validateManifest(manifest);
-    const circuit=manifest.contract.circuits[0];
-    for(const p of [manifest.contract.js,circuit.prover,circuit.verifier,circuit.zkir]) {
+    for(const p of [manifest.contract.js,...manifest.contract.circuits.flatMap(c=>[c.prover,c.verifier,c.zkir])]) {
       const dest=path.join(output,p);await fs.mkdir(path.dirname(dest),{recursive:true});
       await fs.copyFile(path.join(stage,'0',p),dest);
     }

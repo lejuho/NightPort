@@ -21,7 +21,7 @@ async function harness(t, mode = 'pass', ttlMs = 60_000, contractName = 'counter
   const native = async (_, input, snapshot, output) => {
     executions++;
     const raw = Buffer.from(await readFile(path.join(input, 'proven.tx.hex'), 'utf8'), 'hex');
-    const report = { adapterVersion: 3, contractName, circuitId: entry, status: 'PASS', independentlyVerified: true, scope: 'single-contract-call-proof-only',
+    const report = { adapterVersion: 4, contractName, circuitId: entry, status: 'PASS', independentlyVerified: true, scope: 'single-contract-call-proof-only',
       transactionSha256: sha(raw), bundleIndexSha256: sha(await readFile(path.join(input, 'bundle-index.json'))),
       verifierKeySha256: sha(await readFile(path.join(snapshot, 'v'))), verifyMs: 1,
       negativeControls: { zeroProof: 'REJECTED', changedProof: 'REJECTED', changedAddress: 'REJECTED' } };

@@ -21,7 +21,7 @@ object NightPortUpload {
         val body = JSONObject()
             .put("bundleHash", bundleHash).put("caseId", caseId).put("transactionHex", hex)
             .put("device", JSONObject().put("model", Build.MODEL).put("androidApi", Build.VERSION.SDK_INT)
-                .put("runnerVersion", "bundle-runner/4")
+                .put("runnerVersion", "bundle-runner/5")
                 .put("executeMs", deviceReport.getLong("executeMs")).put("proveMs", deviceReport.getLong("proveMs")))
         if (index.has("executionComparison")) {
             val params = JSONObject(File(folder, "tx-params.json").readText())
@@ -55,7 +55,7 @@ object NightPortUpload {
                 "PASS" -> {
                     require(response.getBoolean("independentlyVerified"))
                     val report = response.getJSONObject("report")
-                    val vkPath = index.getJSONObject("contract").getJSONArray("circuits").getJSONObject(0).getString("verifier")
+                    val vkPath = NightPortCircuits.selected(index).getString("verifier")
                     val vkHash = hash(File(filesRoot, vkPath).readBytes())
                     require(report.getString("status") == "PASS" && report.getBoolean("independentlyVerified") &&
                         report.getString("scope") == "single-contract-call-proof-only" &&
@@ -63,7 +63,7 @@ object NightPortUpload {
                         report.getString("bundleIndexSha256") == bundleHash && report.getString("verifierKeySha256") == vkHash) {
                         "PC 검증 보고서의 대상/범위가 일치하지 않습니다."
                     }
-                    require(report.getInt("adapterVersion") == 3 &&
+                    require(report.getInt("adapterVersion") == 4 &&
                         report.getString("contractName") == index.getJSONObject("contract").getString("name") &&
                         report.getString("circuitId") == index.getJSONArray("cases").getJSONObject(0).getString("circuit")) {
                         "PC 검증기 버전 또는 컨트랙트/회로가 일치하지 않습니다."

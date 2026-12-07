@@ -14,7 +14,7 @@ export async function createSuiteSession({manifestPath,executable,reportsDir,ttl
   const summary=()=>{
     const cases=children.map((c,i)=>{
       const r=c.getResult();
-      return {caseId:bundle.index.cases[i].id,status:r?.status??'NOT_RUN',
+      return {caseId:bundle.index.cases[i].id,circuitId:bundle.index.cases[i].circuit,status:r?.status??'NOT_RUN',
         independentlyVerified:r?.independentlyVerified??false,verificationKind:r?.verificationKind??null,
         executionComparison:r?.executionComparison?.status??'NOT_CHECKED',
         reason:r?.reason??r?.error??null,code:r?.observed?.errorCode??null,

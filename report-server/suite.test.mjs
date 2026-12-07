@@ -8,7 +8,7 @@ import {once} from 'node:events';
 import {createSession,sha} from './server.mjs';
 import {validateManifest} from './manifest-validation.mjs';
 
-async function harness(t,ttlMs=60000,compare=false) {
+async function harness(t,ttlMs=60000,compare=false,multi=false) {
   const root=await mkdtemp(path.join(os.tmpdir(),'nightport-suite-'));const fixture=path.join(root,'fixture');await mkdir(fixture);
   for(const p of ['c.js','p','v','z'])await writeFile(path.join(fixture,p),p);
   const cases=[{id:'normal',expect:{outcome:'prove'}},
@@ -17,6 +17,11 @@ async function harness(t,ttlMs=60000,compare=false) {
   const m={schema:2,compatibility:{compactc:'0.31.0',compactRuntime:'0.16.0',kuira:'0.1.0-alpha05'},
     contract:{name:'suite',js:'c.js',circuits:[{name:'check',prover:'p',verifier:'v',zkir:'z'}]},
     environment:{networkId:'undeployed',contractAddress:'11'.repeat(32),coinPublicKeyHex:'00'.repeat(32),blockTimeSecs:1796643283,constructorArgs:[],initialPrivateState:'{}'},cases};
+  if(multi) {
+    m.contract.circuits.push({name:'add',prover:'p2',verifier:'v2',zkir:'z2'});
+    for(const f of ['p2','v2','z2'])await writeFile(path.join(fixture,f),f);
+    m.cases[2].circuit='add';
+  }
   if(compare)m.executionComparison={mode:'proof-data-v1'};
   const manifestPath=path.join(fixture,'manifest.json');await writeFile(manifestPath,JSON.stringify(m));
   const inputs=[];
@@ -24,9 +29,9 @@ async function harness(t,ttlMs=60000,compare=false) {
     inputs.push(input);
     const idx=JSON.parse(await readFile(path.join(input,'bundle-index.json'),'utf8'));
     assert.equal(idx.cases.length,1);
-    const report={adapterVersion:3,contractName:'suite',circuitId:'check',status:'PASS',independentlyVerified:true,scope:'single-contract-call-proof-only',
+    const report={adapterVersion:4,contractName:'suite',circuitId:idx.cases[0].circuit,status:'PASS',independentlyVerified:true,scope:'single-contract-call-proof-only',
       transactionSha256:sha(Buffer.from(await readFile(path.join(input,'proven.tx.hex'),'utf8'),'hex')),
-      bundleIndexSha256:sha(await readFile(path.join(input,'bundle-index.json'))),verifierKeySha256:sha(await readFile(path.join(snapshot,'v'))),verifyMs:1,
+      bundleIndexSha256:sha(await readFile(path.join(input,'bundle-index.json'))),verifierKeySha256:sha(await readFile(path.join(snapshot,idx.contract.circuits.find(c=>c.name===idx.cases[0].circuit).verifier))),verifyMs:1,
       negativeControls:{zeroProof:'REJECTED',changedProof:'REJECTED',changedAddress:'REJECTED'}};
     await writeFile(output,JSON.stringify(report));return {code:0};
   };
@@ -89,4 +94,19 @@ test('suite propagates comparison requirement and aggregates matches',async t=>{
   await h.json(c.basePath+'/reports',body);await h.session.waitForWork();
  }
  const summary=await h.json(h.session.prefix+'/summary');assert.equal(summary.status,'PASS');assert.equal(summary.executionMatches,3);
+});
+
+test('multi-circuit suite selects per-case verifier and retains full artifact list',async t=>{
+ const h=await harness(t,60000,false,true),parent=await h.json(h.session.prefix+'/bundle');
+ for(const i of [0,2]) {
+  const c=parent.suite.cases[i],idx=await h.json(c.basePath+'/bundle');
+  assert.equal(idx.contract.circuits.length,2);assert.equal(idx.files.length,7);
+  await h.json(c.basePath+'/reports',{bundleHash:c.bundleHash,caseId:c.caseId,transactionHex:'aabb'});
+  await h.session.waitForWork();
+ }
+ const summary=await h.json(h.session.prefix+'/summary');
+ assert.equal(summary.cases[0].status,'PASS');assert.equal(summary.cases[0].circuitId,'check');
+ assert.equal(summary.cases[2].status,'PASS');assert.equal(summary.cases[2].circuitId,'add');
+ const unknown=structuredClone(h.m);unknown.cases[0].circuit='absent';assert.throws(()=>validateManifest(unknown));
+ const duplicate=structuredClone(h.m);duplicate.contract.circuits[1].name='check';assert.throws(()=>validateManifest(duplicate));
 });

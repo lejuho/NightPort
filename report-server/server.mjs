@@ -16,8 +16,9 @@ export async function snapshot(manifestPath, destination) {
   const root = await realpath(path.dirname(manifestPath));
   const m = parse(await readFile(manifestPath));
   validateManifest(m);
-  const c = m.contract.circuits[0];
-  const definitions = [[m.contract.js, 'contract-js'], [c.prover, 'prover-key'], [c.verifier, 'verifier-key'], [c.zkir, 'zkir']];
+  const c = m.contract.circuits.find(c => c.name === m.cases[0].circuit);
+  const definitions = [[m.contract.js, 'contract-js'], ...m.contract.circuits.flatMap(c =>
+    [[c.prover, 'prover-key'], [c.verifier, 'verifier-key'], [c.zkir, 'zkir']])];
   const files = [], contents = new Map(); let total = 0;
   for (const [name, role] of definitions) {
     ensure(typeof name === 'string' && !/[\\:]/.test(name) && name.split('/').every(p => p && p !== '.' && p !== '..'), '잘못된 산출물 경로');
@@ -33,7 +34,7 @@ export async function snapshot(manifestPath, destination) {
   await writeFile(path.join(destination, 'manifest.json'), JSON.stringify(m));
   const index = { protocol, schema: 2, compatibility: m.compatibility, contract: m.contract, environment: m.environment, cases: m.cases, ...(m.executionComparison ? {executionComparison:m.executionComparison} : {}), files };
   const bytes = Buffer.from(JSON.stringify(index));
-  return { index, bytes, hash: sha(bytes), contents, fixture: destination, vkHash: files.find(f => f.role === 'verifier-key').sha256 };
+  return { index, bytes, hash: sha(bytes), contents, fixture: destination, vkHash: files.find(f => f.path === c.verifier).sha256 };
 }
 
 export function runNative(executable, input, fixture, report) {
@@ -73,7 +74,7 @@ export async function createSession({ manifestPath, executable, reportsDir, ttlM
     const report = parse(await readFile(output));
     ensure(execution.code === 0, `네이티브 검증 실패: ${report.error ?? '종료 코드 ' + execution.code}`);
     ensure(report.status === 'PASS' && report.independentlyVerified === true && report.scope === 'single-contract-call-proof-only', '검증기가 PASS를 반환하지 않았습니다.');
-    ensure(report.adapterVersion === 3, 'Rust 검증기를 다시 빌드하세요. adapterVersion 3가 필요합니다.');
+    ensure(report.adapterVersion === 4, 'Rust 검증기를 다시 빌드하세요. adapterVersion 4가 필요합니다.');
     ensure(report.contractName === bundle.index.contract.name && report.circuitId === bundle.index.cases[0].circuit, '검증 보고서의 컨트랙트/회로 불일치');
     ensure(report.transactionSha256 === job.transactionSha256 && report.bundleIndexSha256 === bundle.hash && report.verifierKeySha256 === bundle.vkHash, '검증 결과와 세션 입력의 해시 불일치');
     ensure(['zeroProof', 'changedProof', 'changedAddress'].every(k => report.negativeControls?.[k] === 'REJECTED'), '변조 대조군 검증 미완료');

@@ -5,10 +5,17 @@ export function validateManifest(m) {
   requireValue(m.executionComparison === undefined || (m.executionComparison?.mode === 'proof-data-v1' && Object.keys(m.executionComparison).length === 1), '잘못된 executionComparison');
   requireValue(m.schema === 2 && /^[A-Za-z0-9_-]{1,64}$/.test(m.contract?.name ?? ''), 'schema 2와 안전한 컨트랙트 이름이 필요합니다.');
   requireValue(m.compatibility?.compactc === '0.31.0' && m.compatibility?.compactRuntime === '0.16.0' && m.compatibility?.kuira === '0.1.0-alpha05', '지원하지 않는 버전 조합');
-  requireValue(m.contract.circuits?.length === 1 && Array.isArray(m.cases) && m.cases.length >= 1 && m.cases.length <= 16, '회로 1개와 케이스 1~16개가 필요합니다.');
-  const c = m.contract.circuits[0], e = m.environment;
+  requireValue(Array.isArray(m.contract.circuits) && m.contract.circuits.length >= 1 && m.contract.circuits.length <= 16 && Array.isArray(m.cases) && m.cases.length >= 1 && m.cases.length <= 16, '회로 1~16개와 케이스 1~16개가 필요합니다.');
+  const e = m.environment;
+  const circuitNames = new Set();
+  for(const c of m.contract.circuits) {
+    requireValue(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(c.name) && !['__proto__','constructor','prototype'].includes(c.name), 'Invalid circuit name');
+    requireValue(!circuitNames.has(c.name), 'Duplicate circuit name'); circuitNames.add(c.name);
+  }
   const ids = new Set();
   for (const t of m.cases) {
+    const c = m.contract.circuits.find(c => c.name === t.circuit);
+    requireValue(c !== undefined, 'Unknown case circuit');
     requireValue(!ids.has(t.id), "중복 case id"); ids.add(t.id);
   requireValue(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(c.name), '잘못된 회로 이름');
   requireValue(t.circuit === c.name && typeof t.id === 'string' && t.id.length > 0 && t.id.length <= 128, '케이스/회로 불일치');

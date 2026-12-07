@@ -13,7 +13,7 @@ try {
   const baselineOutput=path.join(temporary,'baseline.json');
   const baseline=await runNative(binary,input,original,baselineOutput);
   const baselineReport=parse(await fs.readFile(baselineOutput));
-  if(baseline.code!==0||baselineReport.status!=='PASS'||baselineReport.adapterVersion!==3||baselineReport.circuitId!=='increment') throw Error('기존 counter 회귀 검사 실패: '+JSON.stringify(baselineReport));
+  if(baseline.code!==0||baselineReport.status!=='PASS'||baselineReport.adapterVersion!==4||baselineReport.circuitId!=='increment') throw Error('기존 counter 회귀 검사 실패: '+JSON.stringify(baselineReport));
   console.log('PASS 기존 폰 counter 증명: 새 검증기로 재검증');
   const fixture=path.join(temporary,'fixture'), mixedInput=path.join(temporary,'input');
   await fs.mkdir(fixture);await fs.mkdir(mixedInput);
@@ -29,7 +29,7 @@ try {
   const wrongOutput=path.join(temporary,'wrong-key.json');
   const wrong=await runNative(binary,mixedInput,fixture,wrongOutput);
   const rejected=parse(await fs.readFile(wrongOutput));
-  if(wrong.code===0||rejected.status!=='FAIL'||rejected.independentlyVerified!==false||!rejected.error?.includes('원본 증명 검증 실패')) throw Error('다른 키 거절 검사가 예상 지점에서 실패하지 않았습니다: '+JSON.stringify(rejected));
+  if(wrong.code===0||rejected.status!=='FAIL'||rejected.independentlyVerified!==false||!rejected.error?.includes('PROOF_VERIFICATION_FAILED')) throw Error('다른 키 거절 검사가 예상 지점에서 실패하지 않았습니다: '+JSON.stringify(rejected));
   console.log('PASS counter 증명 + paired-counter 키: 암호학적 검증에서 거절');
 } catch(e) { console.error(e.message);process.exitCode=1; }
 finally { await fs.rm(temporary,{recursive:true,force:true}); }

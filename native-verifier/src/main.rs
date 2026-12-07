@@ -33,6 +33,22 @@ fn decimal(v: &Value, bits: u32) -> Result<()> {
     Ok(())
 }
 
+fn selected_circuit(index: &Value) -> Result<&Value> {
+    let circuits = index["contract"]["circuits"].as_array().context("circuits required")?;
+    ensure!(!circuits.is_empty() && circuits.len() <= 16, "1..16 circuits required");
+    let mut names = std::collections::BTreeSet::new();
+    for c in circuits {
+        let name = string(&c["name"])?;
+        ensure!(!name.is_empty() && name.len() <= 64 && !["__proto__", "constructor", "prototype"].contains(&name)
+            && name.bytes().enumerate().all(|(i,b)| b == b'_' || b.is_ascii_alphabetic() || (i > 0 && b.is_ascii_digit())), "invalid circuit name");
+        ensure!(names.insert(name), "duplicate circuit name");
+    }
+    let cases = index["cases"].as_array().context("cases required")?;
+    ensure!(cases.len() == 1 && cases[0]["expect"]["outcome"] == "prove", "one prove case required");
+    let wanted = string(&cases[0]["circuit"])?;
+    circuits.iter().find(|c| c["name"].as_str() == Some(wanted)).context("unknown case circuit")
+}
+
 fn verify(input: &Path, fixture: &Path) -> Result<Value> {
     let index_bytes = fs::read(input.join("bundle-index.json"))?;
     let index = read_json(&input.join("bundle-index.json"))?;
@@ -44,13 +60,10 @@ fn verify(input: &Path, fixture: &Path) -> Result<Value> {
     ensure!(index["compatibility"]["compactc"] == "0.31.0"
         && index["compatibility"]["compactRuntime"] == "0.16.0"
         && index["compatibility"]["kuira"] == "0.1.0-alpha05", "이번 검증기는 현재 counter fixture 전용입니다");
-    let circuits = index["contract"]["circuits"].as_array().context("circuits 누락")?;
-    ensure!(circuits.len() == 1, "회로 하나만 지원합니다");
-    let circuit_name = string(&circuits[0]["name"])?;
-    ensure!(!circuit_name.is_empty() && circuit_name.len() <= 64 && circuit_name.bytes().enumerate().all(|(i, b)| b == b'_' || b.is_ascii_alphabetic() || (i > 0 && b.is_ascii_digit())), "잘못된 회로 이름");
+    let circuit = selected_circuit(&index)?;
+    let circuit_name = string(&circuit["name"])?;
     let contract_name = string(&index["contract"]["name"])?;
-    let cases = index["cases"].as_array().context("cases 누락")?;
-    ensure!(cases.len() == 1 && cases[0]["circuit"] == circuit_name && cases[0]["expect"]["outcome"] == "prove", "케이스/회로 불일치");
+    let cases = index["cases"].as_array().context("cases required")?;
     typed_arguments::validate(&cases[0]["args"])?;
     let witnesses = cases[0]["witnesses"].as_object().context("witness 객체 필요")?;
     ensure!(witnesses.len() <= 16, "witness는 최대 16개");
@@ -58,7 +71,7 @@ fn verify(input: &Path, fixture: &Path) -> Result<Value> {
         ensure!(!name.is_empty() && name.len() <= 64 && name.bytes().enumerate().all(|(i,b)| b == b'_' || b.is_ascii_alphabetic() || (i > 0 && b.is_ascii_digit())) && !["__proto__", "constructor", "prototype"].contains(&name.as_str()), "잘못된 witness 이름");
         ensure!(spec["kind"] == "uint8", "지원 witness 타입: uint8"); decimal(&spec["value"], 8)?;
     }
-    let vk_path = string(&circuits[0]["verifier"])?;
+    let vk_path = string(&circuit["verifier"])?;
     let files = index["files"].as_array().context("files 누락")?;
     let mut seen = std::collections::BTreeSet::new();
     for entry in files {
@@ -68,7 +81,7 @@ fn verify(input: &Path, fixture: &Path) -> Result<Value> {
         ensure!(entry["bytes"].as_u64() == Some(bytes.len() as u64), "파일 크기 불일치: {name}");
         ensure!(string(&entry["sha256"])? == hash(&bytes), "파일 해시 불일치: {name}");
     }
-    for name in [string(&index["contract"]["js"])?, string(&circuits[0]["prover"])?, vk_path, string(&circuits[0]["zkir"])?] {
+    for name in [string(&index["contract"]["js"])?, string(&circuit["prover"])?, vk_path, string(&circuit["zkir"])?] {
         ensure!(seen.contains(name), "필수 파일 색인 누락: {name}");
     }
     let vk_bytes = fs::read(fixture_file(fixture, vk_path)?)?;
@@ -89,7 +102,7 @@ fn verify(input: &Path, fixture: &Path) -> Result<Value> {
     ensure!(calls.len() == 1, "컨트랙트 호출 하나가 필요합니다");
     let call = calls[0];
     ensure!(hex::encode(call.address.0.0) == string(&index["environment"]["contractAddress"])?, "컨트랙트 주소 불일치");
-    ensure!(call.entry_point.0.as_slice() == circuit_name.as_bytes(), "entry point 불일치");
+    ensure!(call.entry_point.0.as_slice() == circuit_name.as_bytes(), "ENTRY_POINT_MISMATCH");
     // 공개 입력은 휴대폰 JSON이 아니라 받은 트랜잭션에서 직접 계산합니다.
     let inputs = call.public_inputs(Pedersen::from(intent.binding_commitment));
     let ProofVersioned::V2(proof) = &call.proof else {
@@ -99,7 +112,7 @@ fn verify(input: &Path, fixture: &Path) -> Result<Value> {
     let started = Instant::now();
     // Ledger wellFormed의 feature 분기를 거치지 않고 실제 암호학적 verifier를 호출합니다.
     vk.verify(&PARAMS_VERIFIER, proof, inputs.clone().into_iter())
-        .map_err(|e| anyhow::anyhow!("원본 증명 검증 실패: {e}"))?;
+        .map_err(|e| anyhow::anyhow!("PROOF_VERIFICATION_FAILED: {e}"))?;
     let verify_ms = started.elapsed().as_millis();
     let zero = Proof(vec![0u8; proof.0.len()]);
     ensure!(vk.verify(&PARAMS_VERIFIER, &zero, inputs.clone().into_iter()).is_err(), "검증기 이상: 0 증명을 허용했습니다");
@@ -114,7 +127,7 @@ fn verify(input: &Path, fixture: &Path) -> Result<Value> {
     ensure!(vk.verify(&PARAMS_VERIFIER, proof, changed_inputs.into_iter()).is_err(), "검증기 이상: 다른 주소의 공개 입력을 허용했습니다");
     Ok(json!({
         "schema":1,"status":"PASS","independentlyVerified":true,
-        "adapterVersion":3,"contractName":contract_name,"circuitId":circuit_name,
+        "adapterVersion":4,"contractName":contract_name,"circuitId":circuit_name,
         "scope":"single-contract-call-proof-only","submitted":false,
         "ledgerRevision":REV,"verifier":"native VerifierKey::verify",
         "transactionSha256":hash(&raw),"bundleIndexSha256":hash(&index_bytes),
@@ -145,4 +158,20 @@ fn main() {
     }
     println!("{text}");
     if outcome.is_err() { std::process::exit(1); }
+}
+
+#[cfg(test)]
+mod circuit_tests {
+    use super::*;
+    #[test]
+    fn selects_by_case_not_position() {
+        let mut index = json!({"contract":{"circuits":[{"name":"increment"},{"name":"add"}]},
+            "cases":[{"circuit":"add","expect":{"outcome":"prove"}}]});
+        assert_eq!(selected_circuit(&index).unwrap()["name"], "add");
+        index["cases"][0]["circuit"] = json!("missing");
+        assert!(selected_circuit(&index).is_err());
+        index["cases"][0]["circuit"] = json!("increment");
+        index["contract"]["circuits"][1]["name"] = json!("increment");
+        assert!(selected_circuit(&index).is_err());
+    }
 }

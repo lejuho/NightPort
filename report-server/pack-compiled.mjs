@@ -19,19 +19,24 @@ export async function packCompiled(managed, output, name, entry, referenceFixtur
   const info = JSON.parse((await readFile(path.join(managed, 'compiler/contract-info.json'), 'utf8')).replace(/^\uFEFF/, ''));
   if (info['compiler-version'] !== '0.31.0' || info['runtime-version'] !== '0.16.0') throw new Error('compactc 0.31.0 / runtime 0.16.0 필요');
   const selectedCase = testCase ?? { id: 'normal', circuit: entry, args: [], witnesses: {}, expect: { outcome: 'prove' } };
-  if (info.circuits?.length !== 1 || info.circuits[0].name !== entry || info.circuits[0].pure !== false || info.circuits[0].proof !== true || info.circuits[0].arguments?.length !== selectedCase.args.length || (info.contracts?.length ?? 0) !== 0) throw new Error('컴파일 메타데이터와 회로/인자 수 불일치');
+  const entries = info.circuits ?? [];
+  const selected = entries.filter(c => c.name === entry);
+  if(entries.length < 1 || entries.length > 16 || entries.some(c => c.pure !== false || c.proof !== true) ||
+     selected.length !== 1 || selected[0].arguments?.length !== selectedCase.args.length ||
+     selectedCase.circuit !== entry || (info.contracts?.length ?? 0) !== 0) throw Error('Circuit metadata/argument mismatch');
+
   const names = (info.witnesses ?? []).map(w => w.name).sort();
   if (JSON.stringify(names) !== JSON.stringify(Object.keys(selectedCase.witnesses).sort())) throw new Error('컴파일 메타데이터와 witness 이름 불일치');
   if ((info.witnesses ?? []).some(w => w.arguments?.length !== 0)) throw new Error('인자 없는 정적 witness만 지원합니다.');
   const m = { schema: 2, compatibility: { compactc: '0.31.0', compactRuntime: '0.16.0', kuira: '0.1.0-alpha05' },
-    contract: { name, js: 'contract/contract-script.js', circuits: [{ name: entry, prover: `keys/${entry}.prover`, verifier: `keys/${entry}.verifier`, zkir: `zkir/${entry}.bzkir` }] },
+    contract: { name, js: 'contract/contract-script.js', circuits: entries.map(c => ({ name: c.name, prover: `keys/${c.name}.prover`, verifier: `keys/${c.name}.verifier`, zkir: `zkir/${c.name}.bzkir` })) },
     environment: { networkId: 'undeployed', contractAddress: '22'.repeat(32), coinPublicKeyHex: '00'.repeat(32), blockTimeSecs: Math.floor(Date.now()/1000), constructorArgs: [], initialPrivateState: '{}' },
     cases: [selectedCase] };
   validateManifest(m);
   const js = Buffer.from(asScript(await readFile(path.join(managed, 'contract/index.js'), 'utf8')));
   const artifacts = new Map([[m.contract.js, js]]);
-  for (const p of [m.contract.circuits[0].prover, m.contract.circuits[0].verifier, m.contract.circuits[0].zkir]) artifacts.set(p, await readFile(path.join(managed, p)));
-  const vk = artifacts.get(m.contract.circuits[0].verifier);
+  for (const p of m.contract.circuits.flatMap(c => [c.prover,c.verifier,c.zkir])) artifacts.set(p, await readFile(path.join(managed, p)));
+  const vk = artifacts.get(m.contract.circuits.find(c => c.name === entry).verifier);
   if (referenceFixture) {
     const ref = JSON.parse((await readFile(path.join(referenceFixture, 'manifest.json'), 'utf8')).replace(/^\uFEFF/, ''));
     const oldVk = await readFile(path.join(referenceFixture, ref.contract.circuits[0].verifier));

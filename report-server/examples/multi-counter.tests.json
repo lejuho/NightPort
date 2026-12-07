@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "multi-counter",
+  "blockTimeSecs": 1788000600,
+  "cases": [
+    {"id":"increment-first","circuit":"increment","args":[],"witnesses":{},"expect":{"outcome":"prove"}},
+    {"id":"add-five","circuit":"add","args":[{"kind":"uint64","value":"5"}],"witnesses":{},"expect":{"outcome":"prove"}},
+    {"id":"add-zero","circuit":"add","args":[{"kind":"uint64","value":"0"}],"witnesses":{},"expect":{"outcome":"prove"}},
+    {"id":"add-max","circuit":"add","args":[{"kind":"uint64","value":"65535"}],"witnesses":{},"expect":{"outcome":"prove"}},
+    {"id":"increment-after","circuit":"increment","args":[],"witnesses":{},"expect":{"outcome":"prove"}}
+  ]
+}

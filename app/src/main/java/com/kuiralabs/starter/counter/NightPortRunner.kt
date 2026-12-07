@@ -44,15 +44,15 @@ object NightPortRunner {
 
             val contractName = contract.getString("name")
             require(Regex("[A-Za-z0-9_-]{1,64}").matches(contractName))
-            require(circuits.length() == 1 && cases.length() == 1) {
-                "회로와 케이스는 각각 하나여야 합니다."
+            require(circuits.length() in 1..16 && cases.length() == 1) {
+                "회로는 1~16개, 실행 케이스는 하나여야 합니다."
             }
-            val circuit = circuits.getJSONObject(0)
+            val circuit = NightPortCircuits.selected(index)
             val test = cases.getJSONObject(0)
             val circuitName = circuit.getString("name")
             require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(circuitName))
             require(test.getString("circuit") == circuitName)
-            log("BUNDLE $contractName / $circuitName / runner v4")
+            log("BUNDLE $contractName / $circuitName / runner v5")
             val argumentExpressions = NightPortInputs.arguments(test)
             val witnessProviders = NightPortInputs.witnesses(test)
             NightPortOutcome.validate(test.getJSONObject("expect"))
@@ -199,7 +199,7 @@ object NightPortRunner {
 
             val report = JSONObject()
                 .put("stage", "prove-returned")
-                .put("runnerVersion", "bundle-runner/4")
+                .put("runnerVersion", "bundle-runner/5")
                 .put("contractName", contractName)
                 .put("circuitId", circuitName)
                 .put("executeMs", executeMs)
