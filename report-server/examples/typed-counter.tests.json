@@ -1,0 +1,388 @@
+{
+  "schema": 1,
+  "name": "typed-counter",
+  "circuit": "checkInputs",
+  "blockTimeSecs": 1788000600,
+  "cases": [
+    {
+      "id": "normal",
+      "circuit": "checkInputs",
+      "args": [
+        {
+          "kind": "boolean",
+          "value": true
+        },
+        {
+          "kind": "bytes",
+          "hex": "0001feff"
+        },
+        {
+          "kind": "array",
+          "items": [
+            {
+              "kind": "uint64",
+              "value": "5"
+            },
+            {
+              "kind": "uint64",
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "kind": "struct",
+          "fields": {
+            "enabled": {
+              "kind": "boolean",
+              "value": true
+            },
+            "tag": {
+              "kind": "bytes",
+              "hex": "0001feff"
+            },
+            "values": {
+              "kind": "array",
+              "items": [
+                {
+                  "kind": "uint64",
+                  "value": "5"
+                },
+                {
+                  "kind": "uint64",
+                  "value": "7"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "witnesses": {
+        "localSecret": {
+          "kind": "uint8",
+          "value": "42"
+        }
+      },
+      "expect": {
+        "outcome": "prove"
+      }
+    },
+    {
+      "id": "bad-boolean",
+      "circuit": "checkInputs",
+      "args": [
+        {
+          "kind": "boolean",
+          "value": false
+        },
+        {
+          "kind": "bytes",
+          "hex": "0001feff"
+        },
+        {
+          "kind": "array",
+          "items": [
+            {
+              "kind": "uint64",
+              "value": "5"
+            },
+            {
+              "kind": "uint64",
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "kind": "struct",
+          "fields": {
+            "enabled": {
+              "kind": "boolean",
+              "value": true
+            },
+            "tag": {
+              "kind": "bytes",
+              "hex": "0001feff"
+            },
+            "values": {
+              "kind": "array",
+              "items": [
+                {
+                  "kind": "uint64",
+                  "value": "5"
+                },
+                {
+                  "kind": "uint64",
+                  "value": "7"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "witnesses": {
+        "localSecret": {
+          "kind": "uint8",
+          "value": "42"
+        }
+      },
+      "expect": {
+        "outcome": "reject",
+        "stage": "execute",
+        "code": "NIGHTPORT_BOOLEAN"
+      }
+    },
+    {
+      "id": "bad-bytes",
+      "circuit": "checkInputs",
+      "args": [
+        {
+          "kind": "boolean",
+          "value": true
+        },
+        {
+          "kind": "bytes",
+          "hex": "11223344"
+        },
+        {
+          "kind": "array",
+          "items": [
+            {
+              "kind": "uint64",
+              "value": "5"
+            },
+            {
+              "kind": "uint64",
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "kind": "struct",
+          "fields": {
+            "enabled": {
+              "kind": "boolean",
+              "value": true
+            },
+            "tag": {
+              "kind": "bytes",
+              "hex": "0001feff"
+            },
+            "values": {
+              "kind": "array",
+              "items": [
+                {
+                  "kind": "uint64",
+                  "value": "5"
+                },
+                {
+                  "kind": "uint64",
+                  "value": "7"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "witnesses": {
+        "localSecret": {
+          "kind": "uint8",
+          "value": "42"
+        }
+      },
+      "expect": {
+        "outcome": "reject",
+        "stage": "execute",
+        "code": "NIGHTPORT_BYTES"
+      }
+    },
+    {
+      "id": "bad-array",
+      "circuit": "checkInputs",
+      "args": [
+        {
+          "kind": "boolean",
+          "value": true
+        },
+        {
+          "kind": "bytes",
+          "hex": "0001feff"
+        },
+        {
+          "kind": "array",
+          "items": [
+            {
+              "kind": "uint64",
+              "value": "5"
+            },
+            {
+              "kind": "uint64",
+              "value": "8"
+            }
+          ]
+        },
+        {
+          "kind": "struct",
+          "fields": {
+            "enabled": {
+              "kind": "boolean",
+              "value": true
+            },
+            "tag": {
+              "kind": "bytes",
+              "hex": "0001feff"
+            },
+            "values": {
+              "kind": "array",
+              "items": [
+                {
+                  "kind": "uint64",
+                  "value": "5"
+                },
+                {
+                  "kind": "uint64",
+                  "value": "7"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "witnesses": {
+        "localSecret": {
+          "kind": "uint8",
+          "value": "42"
+        }
+      },
+      "expect": {
+        "outcome": "reject",
+        "stage": "execute",
+        "code": "NIGHTPORT_ARRAY"
+      }
+    },
+    {
+      "id": "bad-struct",
+      "circuit": "checkInputs",
+      "args": [
+        {
+          "kind": "boolean",
+          "value": true
+        },
+        {
+          "kind": "bytes",
+          "hex": "0001feff"
+        },
+        {
+          "kind": "array",
+          "items": [
+            {
+              "kind": "uint64",
+              "value": "5"
+            },
+            {
+              "kind": "uint64",
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "kind": "struct",
+          "fields": {
+            "enabled": {
+              "kind": "boolean",
+              "value": false
+            },
+            "tag": {
+              "kind": "bytes",
+              "hex": "0001feff"
+            },
+            "values": {
+              "kind": "array",
+              "items": [
+                {
+                  "kind": "uint64",
+                  "value": "5"
+                },
+                {
+                  "kind": "uint64",
+                  "value": "7"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "witnesses": {
+        "localSecret": {
+          "kind": "uint8",
+          "value": "42"
+        }
+      },
+      "expect": {
+        "outcome": "reject",
+        "stage": "execute",
+        "code": "NIGHTPORT_STRUCT"
+      }
+    },
+    {
+      "id": "normal-after",
+      "circuit": "checkInputs",
+      "args": [
+        {
+          "kind": "boolean",
+          "value": true
+        },
+        {
+          "kind": "bytes",
+          "hex": "0001feff"
+        },
+        {
+          "kind": "array",
+          "items": [
+            {
+              "kind": "uint64",
+              "value": "5"
+            },
+            {
+              "kind": "uint64",
+              "value": "7"
+            }
+          ]
+        },
+        {
+          "kind": "struct",
+          "fields": {
+            "enabled": {
+              "kind": "boolean",
+              "value": true
+            },
+            "tag": {
+              "kind": "bytes",
+              "hex": "0001feff"
+            },
+            "values": {
+              "kind": "array",
+              "items": [
+                {
+                  "kind": "uint64",
+                  "value": "5"
+                },
+                {
+                  "kind": "uint64",
+                  "value": "7"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "witnesses": {
+        "localSecret": {
+          "kind": "uint8",
+          "value": "42"
+        }
+      },
+      "expect": {
+        "outcome": "prove"
+      }
+    }
+  ]
+}
