@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "name": "private-counter",
+  "scenario": {
+    "mode": "sequential-v1",
+    "fields": [
+      "calls"
+    ]
+  },
+  "cases": [
+    {
+      "id": "private-1",
+      "circuit": "advance",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "1"
+        }
+      ],
+      "witnesses": {
+        "nextCounter": {
+          "kind": "counter-uint8",
+          "field": "privateCounter"
+        }
+      },
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "calls": "1"
+      }
+    },
+    {
+      "id": "private-2",
+      "circuit": "advance",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "2"
+        }
+      ],
+      "witnesses": {
+        "nextCounter": {
+          "kind": "counter-uint8",
+          "field": "privateCounter"
+        }
+      },
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "calls": "2"
+      }
+    },
+    {
+      "id": "private-3",
+      "circuit": "advance",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "3"
+        }
+      ],
+      "witnesses": {
+        "nextCounter": {
+          "kind": "counter-uint8",
+          "field": "privateCounter"
+        }
+      },
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "calls": "3"
+      }
+    }
+  ]
+}

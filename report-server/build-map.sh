@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+# Reuse the existing ignored scenario output prefix.
+run_dir=$(mktemp -d ../nightport-scenario-run-XXXXXX)
+compact compile +0.31.0 ../mobile-contracts/map-insert.compact "$run_dir/managed"
+node prepare-bundle.mjs "$run_dir/managed" examples/map-insert.tests.json "$run_dir/bundle"
+node check-map-reference.mjs "$run_dir/bundle"
+node serve-verified.mjs "$run_dir/bundle/manifest.json" 8787

@@ -1,3 +1,4 @@
+import {validateWitness} from './witness-policy.mjs';
 const safeName = n => /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(n) && !['__proto__','constructor','prototype'].includes(n);
 const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 function check(ok, message) { if (!ok) throw new Error(message); }
@@ -47,8 +48,7 @@ export function argumentExpressions(test) {
   const result=test.args.map(a=>expression(a,0,budget));
   check(object(test.witnesses) && Object.keys(test.witnesses).length <= 16,'witness 객체 최대 16개');
   for (const [name,w] of Object.entries(test.witnesses)) {
-    check(safeName(name),'잘못된 witness 이름'); shape(w,['kind','value']);
-    check(w.kind==='uint8','현재 witness는 고정 uint8만 지원'); decimal(w.value,8);
+    check(safeName(name),'잘못된 witness 이름'); validateWitness(w);
   }
   return result;
 }

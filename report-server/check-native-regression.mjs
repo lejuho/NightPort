@@ -13,7 +13,7 @@ try {
   const baselineOutput=path.join(temporary,'baseline.json');
   const baseline=await runNative(binary,input,original,baselineOutput);
   const baselineReport=parse(await fs.readFile(baselineOutput));
-  if(baseline.code!==0||baselineReport.status!=='PASS'||baselineReport.adapterVersion!==4||baselineReport.circuitId!=='increment') throw Error('기존 counter 회귀 검사 실패: '+JSON.stringify(baselineReport));
+  if(baseline.code!==0||baselineReport.status!=='PASS'||baselineReport.adapterVersion!==5||baselineReport.circuitId!=='increment') throw Error('기존 counter 회귀 검사 실패: '+JSON.stringify(baselineReport));
   console.log('PASS 기존 폰 counter 증명: 새 검증기로 재검증');
   const fixture=path.join(temporary,'fixture'), mixedInput=path.join(temporary,'input');
   await fs.mkdir(fixture);await fs.mkdir(mixedInput);

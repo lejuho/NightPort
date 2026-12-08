@@ -24,6 +24,25 @@ object NightPortInputs {
             val name = names.next()
             require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(name) && name !in listOf("__proto__", "constructor", "prototype"))
             val spec = source.getJSONObject(name)
+            if(spec.getString("kind")=="counter-uint8") {
+                require(spec.length()==2)
+                val field=spec.getString("field")
+                require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(field) && field !in listOf("__proto__","constructor","prototype","__nightport_capture"))
+                result[name]=object : WitnessProvider {
+                    override fun provide(privateStateJson: Any?): WitnessResult {
+                        require(privateStateJson is String) { "Private state must be JSON" }
+                        val state=JSONObject(privateStateJson)
+                        val previous=if(state.has(field)) decimal(state.get(field),8).toInt() else 0
+                        require(previous<255) { "Private counter overflow" }
+                        val next=previous+1
+                        state.put(field,next.toString())
+                        // Kuira alpha05 uses a pipe-delimited return protocol.
+                        require(!state.toString().contains('|')) { "Unsupported pipe in private state" }
+                        return WitnessResult(state.toString(),byteArrayOf(next.toByte()),WitnessKind.BYTES)
+                    }
+                }
+                continue
+            }
             require(spec.getString("kind") == "uint8") { "지원 witness 반환 타입: uint8" }
             val value = decimal(spec.get("value"), 8).toInt()
             result[name] = object : WitnessProvider {

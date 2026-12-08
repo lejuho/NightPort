@@ -69,7 +69,16 @@ fn verify(input: &Path, fixture: &Path) -> Result<Value> {
     ensure!(witnesses.len() <= 16, "witness는 최대 16개");
     for (name, spec) in witnesses {
         ensure!(!name.is_empty() && name.len() <= 64 && name.bytes().enumerate().all(|(i,b)| b == b'_' || b.is_ascii_alphabetic() || (i > 0 && b.is_ascii_digit())) && !["__proto__", "constructor", "prototype"].contains(&name.as_str()), "잘못된 witness 이름");
-        ensure!(spec["kind"] == "uint8", "지원 witness 타입: uint8"); decimal(&spec["value"], 8)?;
+        match spec["kind"].as_str() {
+            Some("uint8") => { ensure!(spec.as_object().map(|o|o.len())==Some(2), "invalid witness fields"); decimal(&spec["value"],8)?; }
+            Some("counter-uint8") => {
+                ensure!(spec.as_object().map(|o|o.len())==Some(2), "invalid counter witness fields");
+                let field=string(&spec["field"])?;
+                ensure!(!field.is_empty() && field.len()<=64 && !["__proto__","prototype","constructor","__nightport_capture"].contains(&field)
+                    && field.bytes().enumerate().all(|(i,b)| b==b'_' || b.is_ascii_alphabetic() || (i>0&&b.is_ascii_digit())), "invalid counter field");
+            }
+            _ => bail!("unsupported witness kind"),
+        }
     }
     let vk_path = string(&circuit["verifier"])?;
     let files = index["files"].as_array().context("files 누락")?;
@@ -127,7 +136,7 @@ fn verify(input: &Path, fixture: &Path) -> Result<Value> {
     ensure!(vk.verify(&PARAMS_VERIFIER, proof, changed_inputs.into_iter()).is_err(), "검증기 이상: 다른 주소의 공개 입력을 허용했습니다");
     Ok(json!({
         "schema":1,"status":"PASS","independentlyVerified":true,
-        "adapterVersion":4,"contractName":contract_name,"circuitId":circuit_name,
+        "adapterVersion":5,"contractName":contract_name,"circuitId":circuit_name,
         "scope":"single-contract-call-proof-only","submitted":false,
         "ledgerRevision":REV,"verifier":"native VerifierKey::verify",
         "transactionSha256":hash(&raw),"bundleIndexSha256":hash(&index_bytes),

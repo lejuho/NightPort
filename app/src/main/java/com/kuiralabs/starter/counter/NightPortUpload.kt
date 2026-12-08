@@ -11,10 +11,7 @@ import java.security.MessageDigest
 
 object NightPortUpload {
     fun send(base: String, folder: File, index: JSONObject, hex: String, deviceReport: JSONObject, log: (String) -> Unit, filesRoot: File = File(folder, "files")) {
-        val uri = URI(base)
-        require(uri.scheme == "http" && uri.host == "127.0.0.1" && uri.port in 1..65535 &&
-            uri.rawQuery == null && uri.rawFragment == null && uri.rawUserInfo == null &&
-            Regex("/s/[0-9a-fA-F]{64}").matches(uri.rawPath ?: "")) { "잘못된 PC 세션 주소" }
+        val uri = NightPortNetwork.session(base)
         val bundleHash = hash(File(folder, "bundle-index.json").readBytes())
         val transactionHash = hash(hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray())
         val caseId = index.getJSONArray("cases").getJSONObject(0).getString("id")
@@ -64,7 +61,7 @@ object NightPortUpload {
                         report.getString("bundleIndexSha256") == bundleHash && report.getString("verifierKeySha256") == vkHash) {
                         "PC 검증 보고서의 대상/범위가 일치하지 않습니다."
                     }
-                    require(report.getInt("adapterVersion") == 4 &&
+                    require(report.getInt("adapterVersion") == 5 &&
                         report.getString("contractName") == index.getJSONObject("contract").getString("name") &&
                         report.getString("circuitId") == index.getJSONArray("cases").getJSONObject(0).getString("circuit")) {
                         "PC 검증기 버전 또는 컨트랙트/회로가 일치하지 않습니다."
@@ -89,10 +86,7 @@ object NightPortUpload {
     }
 
     fun sendObservation(base: String, folder: File, index: JSONObject, observation: JSONObject, log: (String) -> Unit) {
-        val uri = URI(base)
-        require(uri.scheme == "http" && uri.host == "127.0.0.1" && uri.port in 1..65535 &&
-            uri.rawQuery == null && uri.rawFragment == null && uri.rawUserInfo == null &&
-            Regex("/s/[0-9a-fA-F]{64}").matches(uri.rawPath ?: ""))
+        val uri = NightPortNetwork.session(base)
         val bundleHash = hash(File(folder, "bundle-index.json").readBytes())
         val test = index.getJSONArray("cases").getJSONObject(0)
         val caseId = test.getString("id")
@@ -140,7 +134,7 @@ object NightPortUpload {
 
     private fun request(url: String, body: JSONObject?): JSONObject {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
-        connection.instanceFollowRedirects = false
+        NightPortNetwork.configure(connection)
         connection.connectTimeout = 10_000
         connection.readTimeout = 15_000
         try {

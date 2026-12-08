@@ -1,3 +1,4 @@
+import {applyWitness} from './witness-policy.mjs';
 import {readLedger,assertLedger} from './scenario.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -58,7 +59,7 @@ export async function executeReference(fixture, runtime) {
   const context=vm.createContext({__compactRuntime:rt,Uint8Array,ArrayBuffer});
   new vm.Script(`Date.now=()=>${e.blockTimeSecs}*1000; Math.random=()=>{throw Error('Nondeterministic randomness is unsupported')};\n${source}\n;globalThis.__contract=Contract;globalThis.__ledger=ledger;`).runInContext(context,{timeout:10000});
   let active=t;
-  const witnesses=Object.fromEntries(Object.entries(t.witnesses).map(([name,spec])=>[name,ctx=>[ctx.privateState,BigInt(active.witnesses[name].value)]]));
+  const witnesses=Object.fromEntries(Object.entries(t.witnesses).map(([name,spec])=>[name,ctx=>applyWitness(active.witnesses[name],ctx.privateState)]));
   const contract=new context.__contract(witnesses);
   // Public API constructs the native runtime's coin-key representation.
   const init=await contract.initialState(runtime.createConstructorContext({},e.coinPublicKeyHex));

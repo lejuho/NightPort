@@ -74,7 +74,7 @@ export async function createSession({ manifestPath, executable, reportsDir, ttlM
     const report = parse(await readFile(output));
     ensure(execution.code === 0, `네이티브 검증 실패: ${report.error ?? '종료 코드 ' + execution.code}`);
     ensure(report.status === 'PASS' && report.independentlyVerified === true && report.scope === 'single-contract-call-proof-only', '검증기가 PASS를 반환하지 않았습니다.');
-    ensure(report.adapterVersion === 4, 'Rust 검증기를 다시 빌드하세요. adapterVersion 4가 필요합니다.');
+    ensure(report.adapterVersion === 5, 'Rust 검증기를 다시 빌드하세요. adapterVersion 5가 필요합니다.');
     ensure(report.contractName === bundle.index.contract.name && report.circuitId === bundle.index.cases[0].circuit, '검증 보고서의 컨트랙트/회로 불일치');
     ensure(report.transactionSha256 === job.transactionSha256 && report.bundleIndexSha256 === bundle.hash && report.verifierKeySha256 === bundle.vkHash, '검증 결과와 세션 입력의 해시 불일치');
     ensure(['zeroProof', 'changedProof', 'changedAddress'].every(k => report.negativeControls?.[k] === 'REJECTED'), '변조 대조군 검증 미완료');

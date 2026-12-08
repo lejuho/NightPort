@@ -30,7 +30,7 @@ async function harness(t,ttlMs=60000,compare=false,multi=false,sequential=false)
     inputs.push(input);
     const idx=JSON.parse(await readFile(path.join(input,'bundle-index.json'),'utf8'));
     assert.equal(idx.cases.length,1);
-    const report={adapterVersion:4,contractName:'suite',circuitId:idx.cases[0].circuit,status:'PASS',independentlyVerified:true,scope:'single-contract-call-proof-only',
+    const report={adapterVersion:5,contractName:'suite',circuitId:idx.cases[0].circuit,status:'PASS',independentlyVerified:true,scope:'single-contract-call-proof-only',
       transactionSha256:sha(Buffer.from(await readFile(path.join(input,'proven.tx.hex'),'utf8'),'hex')),
       bundleIndexSha256:sha(await readFile(path.join(input,'bundle-index.json'))),verifierKeySha256:sha(await readFile(path.join(snapshot,idx.contract.circuits.find(c=>c.name===idx.cases[0].circuit).verifier))),verifyMs:1,
       negativeControls:{zeroProof:'REJECTED',changedProof:'REJECTED',changedAddress:'REJECTED'}};

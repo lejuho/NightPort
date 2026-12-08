@@ -39,7 +39,7 @@ class MainActivity : Activity() {
         })
 
         input = EditText(this).apply {
-            hint = "http://127.0.0.1:8787/s/토큰/bundle\n또는 QR의 JSON 전체"
+            hint = "QR 스캔 또는 세션 JSON 입력 (USB / HTTPS)"
             minLines = 3
             maxLines = 6
             setSingleLine(false)
@@ -165,7 +165,7 @@ class MainActivity : Activity() {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
         connection.readTimeout = 30_000
-        connection.instanceFollowRedirects = false
+        NightPortNetwork.configure(connection)
         connection.requestMethod = "GET"
         return connection
     }
@@ -233,19 +233,9 @@ class MainActivity : Activity() {
 
         val rawBase = session?.getString("base") ?: supplied
         val base = rawBase.trim().trimEnd('/').removeSuffix("/bundle")
-        val uri = URI(base)
-
-        // 첫 버전은 USB reverse 경로만 지원.
-        ensure(
-            uri.scheme == "http" &&
-                uri.host == "127.0.0.1" &&
-                uri.port in 1..65535 &&
-                uri.rawQuery == null &&
-                uri.rawFragment == null &&
-                uri.rawUserInfo == null &&
-                Regex("/s/[0-9a-fA-F]{64}").matches(uri.rawPath ?: ""),
-            "USB용 http://127.0.0.1:포트/s/전체토큰 주소를 입력하세요."
-        )
+        val uri = NightPortNetwork.session(base)
+        ensure(uri.scheme != "https" || session != null,
+            "무선 연결은 번들 해시가 포함된 QR 또는 세션 JSON을 사용하세요.")
 
         val expectedHash = session?.getString("bundleHash")
         if (expectedHash != null) {

@@ -1,0 +1,12 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+export ledger calls: Counter;
+witness nextCounter(): Uint<8>;
+
+// Test values only. The host comparison report includes witness outputs.
+export circuit advance(expected: Uint<8>): [] {
+    const actual = nextCounter();
+    assert(actual == expected, "NIGHTPORT_PRIVATE_COUNTER");
+    calls.increment(1);
+}

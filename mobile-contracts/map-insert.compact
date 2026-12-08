@@ -1,0 +1,32 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+export ledger records: Map<Uint<64>, Uint<64>>;
+export ledger steps: Counter;
+
+export circuit putNew(key: Uint<64>, value: Uint<64>): [] {
+    const k = disclose(key);
+    const v = disclose(value);
+    assert(!records.member(k), "NIGHTPORT_MAP_EXISTS");
+    records.insert(k, v);
+    assert(records.member(k), "NIGHTPORT_MAP_MISSING");
+    assert(records.lookup(k) == v, "NIGHTPORT_MAP_VALUE");
+    steps.increment(1);
+}
+
+export circuit check(key: Uint<64>, expected: Uint<64>): [] {
+    const k = disclose(key);
+    assert(records.member(k), "NIGHTPORT_MAP_MISSING");
+    assert(records.lookup(k) == expected, "NIGHTPORT_MAP_VALUE");
+    steps.increment(1);
+}
+
+export circuit checkPair(keyA: Uint<64>, valueA: Uint<64>, keyB: Uint<64>, valueB: Uint<64>): [] {
+    const a = disclose(keyA);
+    const b = disclose(keyB);
+    assert(records.member(a), "NIGHTPORT_MAP_MISSING");
+    assert(records.member(b), "NIGHTPORT_MAP_MISSING");
+    assert(records.lookup(a) == valueA, "NIGHTPORT_MAP_VALUE");
+    assert(records.lookup(b) == valueB, "NIGHTPORT_MAP_VALUE");
+    steps.increment(1);
+}

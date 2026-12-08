@@ -42,7 +42,7 @@ export async function checkMulticircuit(summaryFile,binary,native=runNative) {
         const output=path.join(trial,'result.json');
         const exit=await native(binary,input,fixture,output),r=await read(output);
         if(mode==='baseline') {
-          if(exit.code!==0||r.status!=='PASS'||!r.independentlyVerified||r.adapterVersion!==4||r.circuitId!==a.name)throw Error('Baseline verification failed: '+a.name);
+          if(exit.code!==0||r.status!=='PASS'||!r.independentlyVerified||r.adapterVersion!==5||r.circuitId!==a.name)throw Error('Baseline verification failed: '+a.name);
         } else {
           const expected=mode==='wrong-circuit-transaction'?'ENTRY_POINT_MISMATCH':'PROOF_VERIFICATION_FAILED';
           if(exit.code===0||r.status!=='FAIL'||r.independentlyVerified!==false||!r.error?.includes(expected))throw Error('Unexpected negative-control result: '+JSON.stringify(r));

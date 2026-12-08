@@ -19,7 +19,7 @@ object NightPortSuite {
     }
     private fun get(url: String, body: JSONObject? = null): ByteArray {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
-        connection.instanceFollowRedirects = false
+        NightPortNetwork.configure(connection)
         connection.connectTimeout = 10000
         connection.readTimeout = 15000
         try {
@@ -48,9 +48,7 @@ object NightPortSuite {
     fun run(context: Context, folder: File, parent: JSONObject, base: String, log: (String) -> Unit) {
         val state=if(parent.has("scenario"))NightPortScenario() else null
         try {
-            val uri = URI(base)
-            require(uri.scheme == "http" && uri.host == "127.0.0.1" && uri.port in 1..65535 &&
-                uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null && Regex("/s/[0-9a-f]{64}").matches(uri.rawPath))
+            val uri = NightPortNetwork.session(base)
             val suite = parent.getJSONObject("suite")
             require(suite.getInt("version") == 1 && suite.getString("isolation") == (if(state!=null) "sequential-state" else "fresh-context-per-case"))
             val cases = parent.getJSONArray("cases")
@@ -71,7 +69,7 @@ object NightPortSuite {
                     require(descriptor.getString("caseId") == id)
                     val childPath = descriptor.getString("basePath")
                     require(Regex("/s/[0-9a-f]{64}").matches(childPath))
-                    val childBase = "http://127.0.0.1:${uri.port}$childPath"
+                    val childBase = NightPortNetwork.child(base, childPath)
                     val bytes = get("$childBase/bundle")
                     require(hash(bytes) == descriptor.getString("bundleHash")) { "케이스 번들 해시 불일치" }
                     val child = JSONObject(String(bytes, Charsets.UTF_8))
