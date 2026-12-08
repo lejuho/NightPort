@@ -23,9 +23,11 @@ object NightPortRunner {
         index: JSONObject,
         sessionBase: String,
         sharedFiles: File,
-        log: (String) -> Unit
+        log: (String) -> Unit,
+        scenario: NightPortScenario? = null
     ) {
         var stage = "compatibility"
+        scenario?.begin()
 
         try {
             val compatibility = index.getJSONObject("compatibility")
@@ -52,9 +54,10 @@ object NightPortRunner {
             val circuitName = circuit.getString("name")
             require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(circuitName))
             require(test.getString("circuit") == circuitName)
-            log("BUNDLE $contractName / $circuitName / runner v5")
+            log("BUNDLE $contractName / $circuitName / runner v6")
             val argumentExpressions = NightPortInputs.arguments(test)
-            val witnessProviders = NightPortInputs.witnesses(test)
+            val witnessProviders = NightPortInputs.witnesses(test).toMutableMap()
+            if(scenario!=null){require(!witnessProviders.containsKey("__nightport_capture"));witnessProviders["__nightport_capture"]=scenario.capture}
             NightPortOutcome.validate(test.getJSONObject("expect"))
             require(!test.getJSONObject("expect").has("proofDataFile")) {
                 "이번 실행기는 golden 비교를 아직 지원하지 않습니다."
@@ -93,7 +96,8 @@ object NightPortRunner {
             }
 
             stage = "load"
-            val originalJs = artifact(contract.getString("js")).readText()
+            val rawJs = artifact(contract.getString("js")).readText()
+            val originalJs = scenario?.wrap(rawJs,index) ?: rawJs
             val comparing = index.has("executionComparison")
             val js = if (comparing) "Date.now = () => " + env.getLong("blockTimeSecs") + " * 1000; Math.random = () => { throw Error('Nondeterministic randomness is unsupported'); };\n" + originalJs else originalJs
             require(js.contains("checkRuntimeVersion('0.16.0')")) {
@@ -173,6 +177,7 @@ object NightPortRunner {
 
             File(folder, "unproven.tx.hex").writeText(result.unprovenTxHex)
             File(folder, "tx-params.json").writeText(result.txParamsJson)
+            if(scenario!=null)File(folder,"scenario-ledger.json").writeText(checkNotNull(scenario.ledger).toString())
             log("PASS 회로 실행 및 미증명 트랜잭션 구성: ${executeMs}ms")
 
             stage = "prove"
@@ -199,7 +204,7 @@ object NightPortRunner {
 
             val report = JSONObject()
                 .put("stage", "prove-returned")
-                .put("runnerVersion", "bundle-runner/5")
+                .put("runnerVersion", "bundle-runner/6")
                 .put("contractName", contractName)
                 .put("circuitId", circuitName)
                 .put("executeMs", executeMs)
@@ -215,6 +220,7 @@ object NightPortRunner {
             log("저장: proven.tx.hex / local-result.json")
             stage = "pc-upload-verify"
             NightPortUpload.send(sessionBase, folder, index, hex, report, log, filesRoot)
+            scenario?.commit()
         } catch (e: Exception) {
             // 합성 counter 전용 진단. 원문 전체는 화면 대신 로그 파일에 저장.
             File(folder, "runner-error.txt").writeText(

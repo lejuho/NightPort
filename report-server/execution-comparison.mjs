@@ -24,7 +24,8 @@ export function compareExecution(reference,actual) {
     }
     const wanted=proofData(reference.proofData),got=proofData(actual?.proofData);
     const differences=fields.filter(k=>canonical(wanted[k])!==canonical(got[k]));
+    if(reference.ledger&&canonical(reference.ledger)!==canonical(actual?.ledger))differences.push('ledger');
     return {...base,status:actual?.outcome==='success'&&differences.length===0?'MATCH':'MISMATCH',compared:fields,
-      differentFields:differences,referenceSha256:hash(wanted),deviceSha256:hash(got)};
+      ledger:reference.ledger?{expected:reference.ledger,actual:actual?.ledger}:undefined,differentFields:differences,referenceSha256:hash(wanted),deviceSha256:hash(got)};
   }catch{return {...base,status:'MISMATCH',reason:'MISSING_OR_INVALID_EXECUTION_DATA'};}
 }

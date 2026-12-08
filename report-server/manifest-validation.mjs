@@ -1,3 +1,4 @@
+import {validateScenario} from './scenario.mjs';
 import { validateExpectation } from './rejection-policy.mjs';
 import { validateInputs } from './typed-inputs.mjs';
 const requireValue = (ok, message) => { if (!ok) throw new Error(message); };
@@ -6,6 +7,7 @@ export function validateManifest(m) {
   requireValue(m.schema === 2 && /^[A-Za-z0-9_-]{1,64}$/.test(m.contract?.name ?? ''), 'schema 2와 안전한 컨트랙트 이름이 필요합니다.');
   requireValue(m.compatibility?.compactc === '0.31.0' && m.compatibility?.compactRuntime === '0.16.0' && m.compatibility?.kuira === '0.1.0-alpha05', '지원하지 않는 버전 조합');
   requireValue(Array.isArray(m.contract.circuits) && m.contract.circuits.length >= 1 && m.contract.circuits.length <= 16 && Array.isArray(m.cases) && m.cases.length >= 1 && m.cases.length <= 16, '회로 1~16개와 케이스 1~16개가 필요합니다.');
+  validateScenario(m);
   const e = m.environment;
   const circuitNames = new Set();
   for(const c of m.contract.circuits) {

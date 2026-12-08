@@ -8,7 +8,7 @@ import {once} from 'node:events';
 import {createSession,sha} from './server.mjs';
 import {validateManifest} from './manifest-validation.mjs';
 
-async function harness(t,ttlMs=60000,compare=false,multi=false) {
+async function harness(t,ttlMs=60000,compare=false,multi=false,sequential=false) {
   const root=await mkdtemp(path.join(os.tmpdir(),'nightport-suite-'));const fixture=path.join(root,'fixture');await mkdir(fixture);
   for(const p of ['c.js','p','v','z'])await writeFile(path.join(fixture,p),p);
   const cases=[{id:'normal',expect:{outcome:'prove'}},
@@ -22,6 +22,7 @@ async function harness(t,ttlMs=60000,compare=false,multi=false) {
     for(const f of ['p2','v2','z2'])await writeFile(path.join(fixture,f),f);
     m.cases[2].circuit='add';
   }
+  if(sequential){m.scenario={mode:'sequential-v1',fields:['round']};m.cases=m.cases.map((c,i)=>({...c,expect:{outcome:'prove'},ledgerAfter:{round:String(i+1)}}));compare=true;}
   if(compare)m.executionComparison={mode:'proof-data-v1'};
   const manifestPath=path.join(fixture,'manifest.json');await writeFile(manifestPath,JSON.stringify(m));
   const inputs=[];
@@ -35,7 +36,7 @@ async function harness(t,ttlMs=60000,compare=false,multi=false) {
       negativeControls:{zeroProof:'REJECTED',changedProof:'REJECTED',changedAddress:'REJECTED'}};
     await writeFile(output,JSON.stringify(report));return {code:0};
   };
-  const session=await createSession({manifestPath,reportsDir:path.join(root,'reports'),native,reference:async fixture=>{const m=JSON.parse(await readFile(path.join(fixture,'manifest.json'),'utf8'));assert.equal(m.executionComparison.mode,'proof-data-v1');return m.cases[0].expect.outcome==='reject'?{outcome:'error',errorCode:'NIGHTPORT_EXPECTED'}:{outcome:'success',proofData:{input:[],output:[],public_transcript:[],private_transcript_outputs:[]}};},executable:'mock',ttlMs,log(){}});
+  const session=await createSession({manifestPath,reportsDir:path.join(root,'reports'),native,reference:async fixture=>{const m=JSON.parse(await readFile(path.join(fixture,'manifest.json'),'utf8'));assert.equal(m.executionComparison.mode,'proof-data-v1');if(m.scenario)return {steps:m.cases.map((c,i)=>({outcome:'success',proofData:{input:[],output:[],public_transcript:[],private_transcript_outputs:[]},ledger:{before:{round:String(i)},after:{round:String(i+1)}}}))};return m.cases[0].expect.outcome==='reject'?{outcome:'error',errorCode:'NIGHTPORT_EXPECTED'}:{outcome:'success',proofData:{input:[],output:[],public_transcript:[],private_transcript_outputs:[]}};},executable:'mock',ttlMs,log(){}});
   const memory=process.env.NIGHTPORT_TEST_IN_MEMORY==='1';
   if(!memory){session.server.listen(0,'127.0.0.1');await once(session.server,'listening');}
   const origin=`http://127.0.0.1:${memory?8787:session.server.address().port}`;
@@ -109,4 +110,17 @@ test('multi-circuit suite selects per-case verifier and retains full artifact li
  assert.equal(summary.cases[2].status,'PASS');assert.equal(summary.cases[2].circuitId,'add');
  const unknown=structuredClone(h.m);unknown.cases[0].circuit='absent';assert.throws(()=>validateManifest(unknown));
  const duplicate=structuredClone(h.m);duplicate.contract.circuits[1].name='check';assert.throws(()=>validateManifest(duplicate));
+});
+
+test('sequential suite blocks out-of-order and failed predecessors, compares carried ledger',async t=>{
+ const h=await harness(t,60000,true,false,true),parent=await h.json(h.session.prefix+'/bundle');
+ assert.equal(parent.suite.isolation,'sequential-state');
+ const [a,b,c]=parent.suite.cases;
+ const body=x=>({bundleHash:x.bundleHash,caseId:x.caseId,transactionHex:'aabb',execution:{outcome:'success',proofData:{input:[],output:[],public_transcript:[],private_transcript_outputs:[]},ledger:{before:{round:'0'},after:{round:'1'}}}});
+ assert.equal((await h.request(b.basePath+'/reports',body(b))).status,409);
+ await h.request(a.basePath+'/reports',body(a));await h.session.waitForWork();
+ assert.equal((await h.json(h.session.prefix+'/summary')).cases[0].status,'PASS');
+ await h.request(b.basePath+'/reports',body(b));await h.session.waitForWork();
+ const summary=await h.json(h.session.prefix+'/summary');assert.equal(summary.cases[1].status,'FAIL');
+ assert.equal((await h.request(c.basePath+'/reports',body(c))).status,409);
 });

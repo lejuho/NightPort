@@ -21,12 +21,13 @@ object NightPortUpload {
         val body = JSONObject()
             .put("bundleHash", bundleHash).put("caseId", caseId).put("transactionHex", hex)
             .put("device", JSONObject().put("model", Build.MODEL).put("androidApi", Build.VERSION.SDK_INT)
-                .put("runnerVersion", "bundle-runner/5")
+                .put("runnerVersion", "bundle-runner/6")
                 .put("executeMs", deviceReport.getLong("executeMs")).put("proveMs", deviceReport.getLong("proveMs")))
         if (index.has("executionComparison")) {
             val params = JSONObject(File(folder, "tx-params.json").readText())
             body.put("execution", JSONObject().put("outcome", "success").put("proofData", params.getJSONObject("proof_data")))
         }
+        if(index.has("scenario"))body.getJSONObject("execution").put("ledger",JSONObject(File(folder,"scenario-ledger.json").readText()))
         log("UPLOAD 증명과 측정값을 PC로 전송 중…")
         // 같은 트랜잭션 재전송은 서버에서 동일 runId로 처리합니다.
         var accepted: JSONObject? = null

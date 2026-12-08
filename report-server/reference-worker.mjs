@@ -1,3 +1,4 @@
+import {readLedger,assertLedger} from './scenario.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -49,18 +50,32 @@ export function normalizeProofData(p) {
 }
 export async function executeReference(fixture, runtime) {
   const m=JSON.parse(await fs.readFile(path.join(fixture,'manifest.json'),'utf8'));validateManifest(m);
-  if(m.cases.length!==1)throw Error('reference는 단일 케이스만 실행합니다.');
+  if(!m.scenario&&m.cases.length!==1)throw Error('reference는 단일 케이스만 실행합니다.');
   runtime.checkRuntimeVersion('0.16.0');
-  const t=m.cases[0],e=m.environment;validateInputs(t);
+  let t=m.cases[0];const e=m.environment;validateInputs(t);
   const source=await fs.readFile(path.join(fixture,m.contract.js),'utf8');
   const rt={...runtime,createCircuitContext:(...a)=>{a[6]=e.blockTimeSecs;return runtime.createCircuitContext(...a);}};
   const context=vm.createContext({__compactRuntime:rt,Uint8Array,ArrayBuffer});
-  new vm.Script(`Date.now=()=>${e.blockTimeSecs}*1000; Math.random=()=>{throw Error('Nondeterministic randomness is unsupported')};\n${source}\n;globalThis.__contract=Contract;`).runInContext(context,{timeout:10000});
-  const witnesses=Object.fromEntries(Object.entries(t.witnesses).map(([name,spec])=>[name,ctx=>[ctx.privateState,BigInt(spec.value)]]));
+  new vm.Script(`Date.now=()=>${e.blockTimeSecs}*1000; Math.random=()=>{throw Error('Nondeterministic randomness is unsupported')};\n${source}\n;globalThis.__contract=Contract;globalThis.__ledger=ledger;`).runInContext(context,{timeout:10000});
+  let active=t;
+  const witnesses=Object.fromEntries(Object.entries(t.witnesses).map(([name,spec])=>[name,ctx=>[ctx.privateState,BigInt(active.witnesses[name].value)]]));
   const contract=new context.__contract(witnesses);
   // Public API constructs the native runtime's coin-key representation.
   const init=await contract.initialState(runtime.createConstructorContext({},e.coinPublicKeyHex));
-  const ctx=rt.createCircuitContext(e.contractAddress,e.coinPublicKeyHex,init.currentContractState,init.currentPrivateState);
+  let ctx=rt.createCircuitContext(e.contractAddress,e.coinPublicKeyHex,init.currentContractState,init.currentPrivateState);
+  if(m.scenario){
+    const steps=[];
+    for(const step of m.cases){
+      active=step;validateInputs(step);
+      const before=readLedger(context.__ledger,ctx.currentQueryContext.state,m.scenario.fields);
+      const r=await contract.impureCircuits[step.circuit](ctx,...step.args.map(decode));
+      const after=readLedger(context.__ledger,r.context.currentQueryContext.state,m.scenario.fields);
+      assertLedger(after,step.ledgerAfter);
+      steps.push({schema:1,outcome:'success',runtime:'0.16.0',proofData:normalizeProofData(r.proofData),ledger:{before,after}});
+      ctx=rt.createCircuitContext(e.contractAddress,e.coinPublicKeyHex,r.context.currentQueryContext.state,r.context.currentPrivateState);
+    }
+    return {schema:1,mode:'sequential-v1',steps};
+  }
   let result;
   try {result=await contract.impureCircuits[t.circuit](ctx,...t.args.map(decode));}
   catch(error){

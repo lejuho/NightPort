@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "name": "scenario-counter",
+  "scenario": {
+    "mode": "sequential-v1",
+    "fields": [
+      "round"
+    ]
+  },
+  "cases": [
+    {
+      "id": "step-1",
+      "circuit": "increment",
+      "args": [],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "round": "1"
+      }
+    },
+    {
+      "id": "step-2",
+      "circuit": "add",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "5"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "round": "6"
+      }
+    },
+    {
+      "id": "step-3",
+      "circuit": "increment",
+      "args": [],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "round": "7"
+      }
+    }
+  ]
+}
