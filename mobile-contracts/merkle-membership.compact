@@ -1,0 +1,19 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+export ledger tree: MerkleTree<8, Bytes<32>>;
+witness memberLeaf(): Bytes<32>;
+witness memberPath(): MerkleTreePath<8, Bytes<32>>;
+
+// Each test starts from a fresh constructor state. These two public fixture
+// leaves deliberately contain no production secrets.
+export circuit checkMembership(claimedRoot: MerkleTreeDigest): [] {
+  tree.insert(pad(32, "nightport-member-one"));
+  tree.insert(pad(32, "nightport-member-two"));
+  const leaf = memberLeaf();
+  const path = memberPath();
+  assert(path.leaf == leaf, "NIGHTPORT_MEMBER_LEAF");
+  const computedRoot = merkleTreePathRoot<8, Bytes<32>>(path);
+  assert(computedRoot == claimedRoot, "NIGHTPORT_MEMBER_PATH");
+  assert(tree.checkRoot(disclose(claimedRoot)), "NIGHTPORT_MEMBER_STALE_ROOT");
+}

@@ -70,6 +70,10 @@ fn verify(input: &Path, fixture: &Path) -> Result<Value> {
     for (name, spec) in witnesses {
         ensure!(!name.is_empty() && name.len() <= 64 && name.bytes().enumerate().all(|(i,b)| b == b'_' || b.is_ascii_alphabetic() || (i > 0 && b.is_ascii_digit())) && !["__proto__", "constructor", "prototype"].contains(&name.as_str()), "잘못된 witness 이름");
         match spec["kind"].as_str() {
+            Some("typed") => {
+                ensure!(spec.as_object().map(|o|o.len())==Some(2) && spec.get("value").is_some(), "invalid typed witness fields");
+                typed_arguments::validate(&serde_json::json!([spec["value"].clone()]))?;
+            }
             Some("uint8") => { ensure!(spec.as_object().map(|o|o.len())==Some(2), "invalid witness fields"); decimal(&spec["value"],8)?; }
             Some("counter-uint8") => {
                 ensure!(spec.as_object().map(|o|o.len())==Some(2), "invalid counter witness fields");

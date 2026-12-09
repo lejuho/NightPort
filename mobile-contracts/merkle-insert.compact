@@ -1,0 +1,16 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+export ledger tree: MerkleTree<8, Bytes<32>>;
+export ledger steps: Counter;
+
+export circuit insert(leaf: Bytes<32>): [] {
+    assert(!tree.isFull(), "NIGHTPORT_TREE_FULL");
+    tree.insert(disclose(leaf));
+    steps.increment(1);
+}
+
+export circuit checkRoot(expected: MerkleTreeDigest): [] {
+    assert(tree.checkRoot(disclose(expected)), "NIGHTPORT_ROOT_MISMATCH");
+    steps.increment(1);
+}

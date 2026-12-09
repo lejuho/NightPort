@@ -61,3 +61,7 @@ app/src/main/assets/wallet-keys/
 /nightport-scenario-run-*/
 
 /nightport-private-run-*/
+
+# NightPort Android hash build outputs
+/native-hash/target/
+/app/src/main/jniLibs/*/libnightport_hash.so

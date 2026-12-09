@@ -11,6 +11,7 @@ import {canonical} from './execution-comparison.mjs';
 function decode(v) {
   switch(v.kind){
     case 'string':return v.value;
+    case 'field':
     case 'uint64':return BigInt(v.value);
     case 'boolean':return v.value;
     case 'bytes':return new Uint8Array(Buffer.from(v.hex,'hex'));

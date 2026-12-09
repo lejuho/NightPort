@@ -26,6 +26,11 @@ function expression(x, depth, budget) {
       check(Buffer.byteLength(x.value,'utf8')<=4096,'String exceeds 4096 UTF-8 bytes');
       return JSON.stringify(x.value).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
     }
+    case 'field': {
+      shape(x,['kind','value']);
+      check(typeof x.value === 'string' && /^(0|[1-9][0-9]*)$/.test(x.value) && x.value.length <= 77 && BigInt(x.value) <= 52435875175126190479447740508185965837690552500527637822603658699938581184512n,'Field must be a canonical decimal string within runtime 0.16.0 bounds');
+      return x.value+'n';
+    }
     case 'uint64': shape(x,['kind','value']); return decimal(x.value,64)+'n';
     case 'boolean': shape(x,['kind','value']); check(typeof x.value === 'boolean','Boolean 값 필요'); return String(x.value);
     case 'bytes': {
@@ -48,7 +53,7 @@ export function argumentExpressions(test) {
   const result=test.args.map(a=>expression(a,0,budget));
   check(object(test.witnesses) && Object.keys(test.witnesses).length <= 16,'witness 객체 최대 16개');
   for (const [name,w] of Object.entries(test.witnesses)) {
-    check(safeName(name),'잘못된 witness 이름'); validateWitness(w);
+    check(safeName(name) && name!=='__nightport_crypto','잘못된 witness 이름'); validateWitness(w);
   }
   return result;
 }

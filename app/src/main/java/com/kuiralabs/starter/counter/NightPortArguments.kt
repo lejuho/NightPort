@@ -31,6 +31,13 @@ object NightPortArguments {
                     require(v.toByteArray(Charsets.UTF_8).size <= 4096) { "String exceeds 4096 UTF-8 bytes" }
                     JSONObject.quote(v).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
                 }
+                "field" -> {
+                    fields(x, listOf("kind", "value"))
+                    val v = x.get("value")
+                    require(v is String && v.length <= 77 && Regex("0|[1-9][0-9]*").matches(v))
+                    require(BigInteger(v) <= BigInteger("52435875175126190479447740508185965837690552500527637822603658699938581184512"))
+                    v + "n"
+                }
                 "uint64" -> {
                     fields(x, listOf("kind", "value"))
                     val v = x.get("value")

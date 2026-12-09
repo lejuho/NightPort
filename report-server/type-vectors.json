@@ -1883,5 +1883,75 @@
       }
     ],
     "valid": false
+  },
+  {
+    "name": "merkle-field-zero",
+    "args": [
+      {
+        "kind": "field",
+        "value": "0"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "merkle-field-large",
+    "args": [
+      {
+        "kind": "field",
+        "value": "18446744073709551616"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "merkle-field-max",
+    "args": [
+      {
+        "kind": "field",
+        "value": "52435875175126190479447740508185965837690552500527637822603658699938581184512"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "merkle-field-overflow",
+    "args": [
+      {
+        "kind": "field",
+        "value": "52435875175126190479447740508185965837690552500527637822603658699938581184513"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "merkle-field-negative",
+    "args": [
+      {
+        "kind": "field",
+        "value": "-1"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "merkle-field-leading-zero",
+    "args": [
+      {
+        "kind": "field",
+        "value": "01"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "merkle-field-number",
+    "args": [
+      {
+        "kind": "field",
+        "value": 42
+      }
+    ],
+    "valid": false
   }
 ]

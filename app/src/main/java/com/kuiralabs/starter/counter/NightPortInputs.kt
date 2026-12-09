@@ -15,6 +15,23 @@ object NightPortInputs {
         return value
     }
     fun arguments(test: JSONObject): List<String> = NightPortArguments.arguments(test)
+    private fun typedExpression(spec: JSONObject): String {
+        require(spec.length()==2 && spec.has("value"))
+        return NightPortArguments.arguments(JSONObject().put("args",org.json.JSONArray().put(spec.getJSONObject("value")))).single()
+    }
+    fun wrapTyped(source: String, test: JSONObject): String {
+        val specs=test.getJSONObject("witnesses")
+        require(specs.length()<=16)
+        val entries=specs.keys().asSequence().toList().sorted().mapNotNull { name ->
+            require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(name) && name !in listOf("__proto__","prototype","constructor","__nightport_capture","__nightport_crypto"))
+            val spec=specs.getJSONObject(name)
+            if(spec.getString("kind")!="typed") null else
+                JSONObject.quote(name)+":function(ctx){return [ctx.privateState,"+typedExpression(spec)+"]; }"
+        }
+        if(entries.isEmpty())return source
+        // Values, not arbitrary witness code. Fresh objects on every invocation.
+        return source+"\n;Contract = class extends Contract { constructor(w) { super(Object.assign({},w,{"+entries.joinToString(",")+"})); } };\n"
+    }
     fun witnesses(test: JSONObject): Map<String, WitnessProvider> {
         val source = test.getJSONObject("witnesses")
         require(source.length() <= 16)
@@ -24,10 +41,14 @@ object NightPortInputs {
             val name = names.next()
             require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(name) && name !in listOf("__proto__", "constructor", "prototype"))
             val spec = source.getJSONObject(name)
+            if(spec.getString("kind")=="typed") {
+                typedExpression(spec) // validate, then supply inside QuickJS
+                continue
+            }
             if(spec.getString("kind")=="counter-uint8") {
                 require(spec.length()==2)
                 val field=spec.getString("field")
-                require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(field) && field !in listOf("__proto__","constructor","prototype","__nightport_capture"))
+                require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(field) && field !in listOf("__proto__","constructor","prototype","__nightport_capture","__nightport_crypto"))
                 result[name]=object : WitnessProvider {
                     override fun provide(privateStateJson: Any?): WitnessResult {
                         require(privateStateJson is String) { "Private state must be JSON" }

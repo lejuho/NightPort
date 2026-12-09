@@ -13,7 +13,7 @@ export async function prepareBundle(managed, configFile, output) {
   const info=await readJson(path.join(managed,'compiler/contract-info.json'));
   for(const w of info.witnesses??[]) {
     const t=w['result type'];
-    if(t?.['type-name']!=='Uint'||t.maxval!==255)throw Error('현재 witness 반환형은 Uint<8>만 지원합니다: '+w.name);
+    if((t?.['type-name']!=='Uint'||t.maxval!==255) && !c.cases.every(test=>test.witnesses?.[w.name]?.kind==='typed'))throw Error('현재 witness 반환형은 Uint<8>만 지원합니다: '+w.name);
   }
   // Reserve a new directory. Never merge with or overwrite an existing bundle.
   await fs.mkdir(path.dirname(output),{recursive:true});

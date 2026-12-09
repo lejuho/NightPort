@@ -20,6 +20,14 @@ fn value(v: &Value, depth: usize, nodes: &mut usize) -> Result<()> {
             let s = v["value"].as_str().context("string value required")?;
             ensure!(s.len() <= 4096, "string exceeds 4096 UTF-8 bytes");
         }
+        "field" => {
+            fields(v, &["kind", "value"])?;
+            let s = v["value"].as_str().context("field decimal string required")?;
+            const MAX: &str = "52435875175126190479447740508185965837690552500527637822603658699938581184512";
+            ensure!(!s.is_empty() && s.len() <= MAX.len() && s.bytes().all(|b| b.is_ascii_digit())
+                && (s == "0" || !s.starts_with('0'))
+                && (s.len() < MAX.len() || s <= MAX), "field outside canonical runtime 0.16.0 range");
+        }
         "uint64" => { fields(v, &["kind", "value"])?; super::decimal(&v["value"], 64)?; }
         "boolean" => { fields(v, &["kind", "value"])?; ensure!(v["value"].is_boolean(), "boolean required"); }
         "bytes" => {

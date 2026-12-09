@@ -57,6 +57,10 @@ object NightPortRunner {
             log("BUNDLE $contractName / $circuitName / runner v6")
             val argumentExpressions = NightPortInputs.arguments(test)
             val witnessProviders = NightPortInputs.witnesses(test).toMutableMap()
+            require(!test.getJSONObject("witnesses").has(NightPortCrypto.CALLBACK)) { "Reserved native callback name" }
+            NightPortCrypto.ensureReady(context)
+            log("PASS native hash self-test: 80 PC reference vectors")
+            witnessProviders[NightPortCrypto.CALLBACK] = NightPortCrypto.provider
             if(scenario!=null){require(!witnessProviders.containsKey("__nightport_capture"));witnessProviders["__nightport_capture"]=scenario.capture}
             NightPortOutcome.validate(test.getJSONObject("expect"))
             require(!test.getJSONObject("expect").has("proofDataFile")) {
@@ -97,7 +101,10 @@ object NightPortRunner {
 
             stage = "load"
             val rawJs = artifact(contract.getString("js")).readText()
-            val originalJs = scenario?.wrap(rawJs,index) ?: rawJs
+            val bridge = context.assets.open("nightport/merkle-bridge.js").bufferedReader().use { it.readText() }
+            val hashBridge = context.assets.open("nightport/hash-bridge.js").bufferedReader().use { it.readText() }
+            val bridgedJs = bridge + "\n" + hashBridge + "\n" + NightPortInputs.wrapTyped(rawJs,test)
+            val originalJs = scenario?.wrap(bridgedJs,index) ?: bridgedJs
             val comparing = index.has("executionComparison")
             val js = if (comparing) "Date.now = () => " + env.getLong("blockTimeSecs") + " * 1000; Math.random = () => { throw Error('Nondeterministic randomness is unsupported'); };\n" + originalJs else originalJs
             require(js.contains("checkRuntimeVersion('0.16.0')")) {
