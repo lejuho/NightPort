@@ -1,3 +1,4 @@
+import {compilerInfo,validateCompilerWitnesses} from './compiler-types.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -10,11 +11,8 @@ export async function prepareBundle(managed, configFile, output) {
   const c=await readJson(configFile);
   if(c.schema!==1 || Object.keys(c).some(k=>!['schema','name','circuit','cases','blockTimeSecs','scenario'].includes(k))) throw Error('테스트 설정 schema/필드가 올바르지 않습니다.');
   if(!Array.isArray(c.cases)||c.cases.length<1||c.cases.length>16)throw Error('cases는 1~16개입니다.');
-  const info=await readJson(path.join(managed,'compiler/contract-info.json'));
-  for(const w of info.witnesses??[]) {
-    const t=w['result type'];
-    if((t?.['type-name']!=='Uint'||t.maxval!==255) && !c.cases.every(test=>test.witnesses?.[w.name]?.kind==='typed'))throw Error('현재 witness 반환형은 Uint<8>만 지원합니다: '+w.name);
-  }
+  const info=await compilerInfo(path.join(managed,'compiler/contract-info.json'));
+  for(const test of c.cases)validateCompilerWitnesses(info,test);
   // Reserve a new directory. Never merge with or overwrite an existing bundle.
   await fs.mkdir(path.dirname(output),{recursive:true});
   await fs.mkdir(output);

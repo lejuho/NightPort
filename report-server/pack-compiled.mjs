@@ -1,3 +1,4 @@
+import {compilerInfo,validateCompilerWitnesses} from './compiler-types.mjs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { Script } from 'node:vm';
@@ -16,7 +17,7 @@ export function asScript(source) {
 }
 
 export async function packCompiled(managed, output, name, entry, referenceFixture, testCase = null) {
-  const info = JSON.parse((await readFile(path.join(managed, 'compiler/contract-info.json'), 'utf8')).replace(/^\uFEFF/, ''));
+  const info = await compilerInfo(path.join(managed, 'compiler/contract-info.json'));
   if (info['compiler-version'] !== '0.31.0' || info['runtime-version'] !== '0.16.0') throw new Error('compactc 0.31.0 / runtime 0.16.0 필요');
   const selectedCase = testCase ?? { id: 'normal', circuit: entry, args: [], witnesses: {}, expect: { outcome: 'prove' } };
   const entries = info.circuits ?? [];
@@ -25,6 +26,7 @@ export async function packCompiled(managed, output, name, entry, referenceFixtur
      selected.length !== 1 || selected[0].arguments?.length !== selectedCase.args.length ||
      selectedCase.circuit !== entry || (info.contracts?.length ?? 0) !== 0) throw Error('Circuit metadata/argument mismatch');
 
+  validateCompilerWitnesses(info,selectedCase);
   const names = (info.witnesses ?? []).map(w => w.name).sort();
   if (JSON.stringify(names) !== JSON.stringify(Object.keys(selectedCase.witnesses).sort())) throw new Error('컴파일 메타데이터와 witness 이름 불일치');
   if ((info.witnesses ?? []).some(w => w.arguments?.length !== 0)) throw new Error('인자 없는 정적 witness만 지원합니다.');

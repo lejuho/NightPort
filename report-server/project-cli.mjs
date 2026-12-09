@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {languageArgs,language,t,helpText} from './terminal-i18n.mjs';
+import {compilerInfo,witnessSupport,typeShape,validateCompilerWitnesses,validateCompilerArguments} from './compiler-types.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -35,16 +36,18 @@ export async function inspectManaged(input) {
     return {path:relative,bytes:st.size};
   }
   await artifact('compiler/contract-info.json');
-  const info=await json(path.join(managed,'compiler/contract-info.json'));
+  const info=await compilerInfo(path.join(managed,'compiler/contract-info.json'));
   if(info['compiler-version']!=='0.31.0'||info['runtime-version']!=='0.16.0')throw Error('Supported versions: Compact 0.31.0 / runtime 0.16.0. Recompile with the pinned toolchain.');
   const circuits=info.circuits,witnesses=info.witnesses??[];
   if(!Array.isArray(circuits)||circuits.length<1||circuits.length>16||circuits.some(c=>!safeName(c.name)||c.pure!==false||c.proof!==true||!Array.isArray(c.arguments))||new Set(circuits.map(c=>c.name)).size!==circuits.length)throw Error('Supported layout: 1..16 distinct impure proof circuits; pure/unproven circuits are currently unsupported by the packer.');
   if((info.contracts?.length??0)!==0)throw Error('Cross-contract metadata is currently unsupported');
-  if(!Array.isArray(witnesses)||witnesses.length>16||new Set(witnesses.map(w=>w.name)).size!==witnesses.length||witnesses.some(w=>!safeName(w.name)||!Array.isArray(w.arguments)||w.arguments.length!==0||w['result type']?.['type-name']!=='Uint'||w['result type']?.maxval!==255))throw Error('Witness support: distinct no-argument Uint<8> witnesses only');
+  if(!Array.isArray(witnesses)||witnesses.length>16||new Set(witnesses.map(w=>w.name)).size!==witnesses.length)throw Error('Invalid witness metadata');
+  const supportedWitnesses=witnesses.map(witnessSupport);
+  const supportedArguments=circuits.map(c=>({circuit:c.name,arguments:c.arguments.map(a=>({name:a.name,valueShape:typeShape(a.type)}))}));
   const files=[await artifact('contract/index.js')];
   for(const c of circuits)for(const p of [`keys/${c.name}.prover`,`keys/${c.name}.verifier`,`zkir/${c.name}.bzkir`])files.push(await artifact(p));
   if(files.reduce((sum,f)=>sum+f.bytes,0)>512*1024*1024)throw Error('Artifacts exceed 512 MiB');
-  return {managed,compiler:info['compiler-version'],runtime:info['runtime-version'],circuits,witnesses,ledger:info.ledger??[],files,scope:'metadata-and-files-only; execution and proof validity not checked'};
+  return {managed,compiler:info['compiler-version'],runtime:info['runtime-version'],circuits,witnesses,supportedWitnesses,supportedArguments,ledger:info.ledger??[],files,scope:'metadata-and-files-only; execution and proof validity not checked'};
 }
 export async function initTests(opt) {
   const inspection=await inspectManaged(opt.managed);
@@ -53,7 +56,7 @@ export async function initTests(opt) {
   const selected=opt.circuit?inspection.circuits.filter(c=>c.name===opt.circuit):inspection.circuits;
   if(selected.length===0)throw Error('Unknown --circuit');
   // Deliberately invalid TODO nodes prevent guessed inputs from becoming a test pass.
-  const cases=selected.map(c=>({id:c.name+'-normal',circuit:c.name,args:c.arguments.map(a=>({kind:'TODO',compilerArgument:a})),witnesses:Object.fromEntries(inspection.witnesses.map(w=>[w.name,{kind:'TODO',compilerResult:w['result type']}])),expect:{outcome:'prove'}}));
+  const cases=selected.map(c=>({id:c.name+'-normal',circuit:c.name,args:c.arguments.map(a=>({kind:'TODO',compilerArgument:a,valueShape:typeShape(a.type)})),witnesses:Object.fromEntries(inspection.witnesses.map(w=>[w.name,{kind:'TODO',compilerResult:w['result type'],supportedKinds:witnessSupport(w).kinds,valueShape:witnessSupport(w).valueShape}])),expect:{outcome:'prove'}}));
   const config={schema:1,name,cases};
   const target=path.resolve(opt.tests);
   await fs.mkdir(path.dirname(target),{recursive:true});
@@ -61,7 +64,13 @@ export async function initTests(opt) {
   return {tests:target,cases:cases.length,needsEditing:cases.some(c=>c.args.length||Object.keys(c.witnesses).length),note:'Review inputs and expected outcomes. Each case starts from fresh state unless a sequential scenario is configured.'};
 }
 export async function packProject(opt) {
-  await inspectManaged(opt.managed);
+  const info=await inspectManaged(opt.managed);
+  const config=await json(path.resolve(opt.tests));
+  if(!Array.isArray(config.cases))throw Error('Test cases are required');
+  for(const test of config.cases){
+    const circuit=info.circuits.find(c=>c.name===test.circuit);if(!circuit)throw Error('Unknown circuit: '+test.circuit);
+    validateCompilerWitnesses(info,test);validateCompilerArguments(circuit,test);
+  }
   return prepareBundle(path.resolve(opt.managed),path.resolve(opt.tests),path.resolve(opt.out));
 }
 export const HELP=`NightPort project CLI (local checkout; not published to npm)

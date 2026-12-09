@@ -38,8 +38,8 @@ test('duplicate IDs rejected',async t=>{
   const f=await fixture(t);f.c.cases.push(f.c.cases[0]);await f.save();
   await assert.rejects(prepareBundle(f.managed,f.config,f.out),/duplicate|중복/);await assert.rejects(fs.access(f.out));
 });
-test('non-uint8 witness rejected before output creation',async t=>{
+test('missing typed witness rejected before output creation',async t=>{
   const f=await fixture(t);f.info.witnesses=[{name:'secret',arguments:[],'result type':{'type-name':'Boolean'}}];
   await fs.writeFile(path.join(f.managed,'compiler/contract-info.json'),JSON.stringify(f.info));
-  await assert.rejects(prepareBundle(f.managed,f.config,f.out),/Uint<8>/);await assert.rejects(fs.access(f.out));
+  await assert.rejects(prepareBundle(f.managed,f.config,f.out),/Witness names do not match/);await assert.rejects(fs.access(f.out));
 });
