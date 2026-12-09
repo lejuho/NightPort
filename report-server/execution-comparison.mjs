@@ -19,13 +19,17 @@ export function compareExecution(reference,actual) {
   const base={scope:'reported-execution-vs-node-reference',trust:'device-reported-comparison',transactionBindingChecked:false};
   try {
     if(reference.outcome==='error') {
-      const match=actual?.outcome==='error'&&actual.stage==='execute'&&actual.errorType==='CircuitExecutionException'&&actual.errorCode===reference.errorCode;
-      return {...base,status:match?'MATCH':'MISMATCH',compared:['assertion-outcome'],referenceSha256:hash(reference)};
+      let match=actual?.outcome==='error'&&actual.stage==='execute'&&actual.errorType==='CircuitExecutionException'&&actual.errorCode===reference.errorCode;
+      if(reference.scenarioState)match=match&&canonical(reference.scenarioState)===canonical(actual?.scenarioState)&&canonical(reference.ledger)===canonical(actual?.ledger);
+      return {...base,status:match?'MATCH':'MISMATCH',compared:reference.scenarioState?['assertion-outcome','ledger','scenarioState']:['assertion-outcome'],
+        ...(reference.scenarioState?{scenarioState:{expected:reference.scenarioState,actual:actual?.scenarioState},ledger:{expected:reference.ledger,actual:actual?.ledger}}:{}),referenceSha256:hash(reference)};
     }
     const wanted=proofData(reference.proofData),got=proofData(actual?.proofData);
     const differences=fields.filter(k=>canonical(wanted[k])!==canonical(got[k]));
+    if(reference.scenarioState&&canonical(reference.scenarioState)!==canonical(actual?.scenarioState))differences.push('scenarioState');
     if(reference.ledger&&canonical(reference.ledger)!==canonical(actual?.ledger))differences.push('ledger');
     return {...base,status:actual?.outcome==='success'&&differences.length===0?'MATCH':'MISMATCH',compared:fields,
+      ...(reference.scenarioState?{scenarioState:{expected:reference.scenarioState,actual:actual?.scenarioState}}:{}),
       ledger:reference.ledger?{expected:reference.ledger,actual:actual?.ledger}:undefined,differentFields:differences,referenceSha256:hash(wanted),deviceSha256:hash(got)};
   }catch{return {...base,status:'MISMATCH',reason:'MISSING_OR_INVALID_EXECUTION_DATA'};}
 }

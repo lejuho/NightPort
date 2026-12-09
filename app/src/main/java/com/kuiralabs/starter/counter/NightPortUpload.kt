@@ -24,6 +24,7 @@ object NightPortUpload {
             val params = JSONObject(File(folder, "tx-params.json").readText())
             body.put("execution", JSONObject().put("outcome", "success").put("proofData", params.getJSONObject("proof_data")))
         }
+        if(File(folder,"scenario-state.json").isFile)body.getJSONObject("execution").put("scenarioState",JSONObject(File(folder,"scenario-state.json").readText()))
         if(index.has("scenario"))body.getJSONObject("execution").put("ledger",JSONObject(File(folder,"scenario-ledger.json").readText()))
         log("UPLOAD 증명과 측정값을 PC로 전송 중…")
         // 같은 트랜잭션 재전송은 서버에서 동일 runId로 처리합니다.

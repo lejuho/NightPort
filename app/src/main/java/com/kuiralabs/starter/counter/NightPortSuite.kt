@@ -86,7 +86,8 @@ object NightPortSuite {
                     NightPortRunner.runOne(context, caseFolder, child, childBase, File(folder, "files"), log, state)
                     if(state!=null){
                         require(state.completedSteps==i+1) { "Scenario state was not committed" }
-                        val receipt=JSONObject(File(caseFolder,"pc-verification.json").readText())
+                        val receiptName=if(expected.getJSONObject("expect").getString("outcome")=="reject") "pc-test-result.json" else "pc-verification.json"
+                        val receipt=JSONObject(File(caseFolder,receiptName).readText())
                         require(receipt.getString("status")=="PASS") { "Scenario step failed" }
                     }
                 } catch (error: Exception) {

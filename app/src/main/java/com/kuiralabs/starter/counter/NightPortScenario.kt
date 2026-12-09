@@ -14,11 +14,13 @@ class NightPortScenario : AutoCloseable {
     private var pending: Long? = null
     private var privateTree = "[\"object\",[]]"
     private var pendingTree: String? = null
+    var scenarioState: JSONObject? = null
+        private set
     var ledger: JSONObject? = null
         private set
     fun begin() {
         pending?.let { ContractRuntime.stateFree(it) }; pending=null
-        pendingTree=null; ledger=null
+        pendingTree=null; ledger=null; scenarioState=null
     }
     val capture = object : WitnessProvider {
         override fun provide(privateStateJson: Any?): WitnessResult {
@@ -27,6 +29,7 @@ class NightPortScenario : AutoCloseable {
             pending=ContractRuntime.stateClone(data.getLong("handle"))
             pendingTree=data.getJSONArray("privateTree").toString()
             ledger=data.getJSONObject("ledger")
+            scenarioState=data.optJSONObject("scenarioState")
             return WitnessResult(null,byteArrayOf(0),WitnessKind.BYTES)
         }
     }
@@ -41,6 +44,13 @@ class NightPortScenario : AutoCloseable {
         handle?.let { ContractRuntime.stateFree(it) }; handle=null
     }
     fun wrap(source: String,index: JSONObject): String {
+        if(index.getJSONObject("scenario").getString("mode")=="sequential-v2") {
+            val previous=handle?.toString() ?: "null"
+            val settings=index.getJSONObject("scenario").toString()
+            val selected=JSONObject.quote(index.getJSONArray("cases").getJSONObject(0).getString("circuit"))
+            return source + "\n;Contract=globalThis.__nightportScenarioV2(Contract,ledger,__compactRuntime," +
+                settings + "," + selected + "," + previous + "," + privateTree + ");"
+        }
         val fields=index.getJSONObject("scenario").getJSONArray("fields").toString()
         val selected=JSONObject.quote(index.getJSONArray("cases").getJSONObject(0).getString("circuit"))
         val previous=handle?.toString() ?: "null"

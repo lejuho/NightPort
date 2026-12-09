@@ -104,7 +104,9 @@ object NightPortRunner {
             val bridge = context.assets.open("nightport/merkle-bridge.js").bufferedReader().use { it.readText() }
             val hashBridge = context.assets.open("nightport/hash-bridge.js").bufferedReader().use { it.readText() }
             val bridgedJs = bridge + "\n" + hashBridge + "\n" + NightPortInputs.wrapTyped(rawJs,test)
-            val originalJs = scenario?.wrap(bridgedJs,index) ?: bridgedJs
+            val scenarioBridge = if(index.optJSONObject("scenario")?.optString("mode")=="sequential-v2")
+                context.assets.open("nightport/scenario-v2.js").bufferedReader().use { it.readText() } else ""
+            val originalJs = scenario?.wrap(bridgedJs + "\n" + scenarioBridge,index) ?: bridgedJs
             val comparing = index.has("executionComparison")
             val js = if (comparing) "Date.now = () => " + env.getLong("blockTimeSecs") + " * 1000; Math.random = () => { throw Error('Nondeterministic randomness is unsupported'); };\n" + originalJs else originalJs
             require(js.contains("checkRuntimeVersion('0.16.0')")) {
@@ -185,6 +187,7 @@ object NightPortRunner {
             File(folder, "unproven.tx.hex").writeText(result.unprovenTxHex)
             File(folder, "tx-params.json").writeText(result.txParamsJson)
             if(scenario!=null)File(folder,"scenario-ledger.json").writeText(checkNotNull(scenario.ledger).toString())
+            scenario?.scenarioState?.let { File(folder,"scenario-state.json").writeText(it.toString()) }
             log("PASS 회로 실행 및 미증명 트랜잭션 구성: ${executeMs}ms")
 
             stage = "prove"
@@ -235,7 +238,17 @@ object NightPortRunner {
             )
             if (stage in listOf("compatibility", "load", "keys", "execute", "prove")) {
                 try {
-                    NightPortUpload.sendObservation(sessionBase, folder, index, NightPortOutcome.observe(stage, e), log)
+                    val observation=NightPortOutcome.observe(stage,e)
+                    scenario?.scenarioState?.let { observation.put("scenarioState",it).put("ledger",checkNotNull(scenario.ledger)) }
+                    NightPortUpload.sendObservation(sessionBase, folder, index, observation, log)
+                    if(scenario!=null && index.getJSONObject("scenario").getString("mode")=="sequential-v2") {
+                        val receipt=JSONObject(File(folder,"pc-test-result.json").readText())
+                        require(receipt.getString("status")=="PASS" &&
+                            receipt.getJSONObject("executionComparison").getString("status")=="MATCH" &&
+                            checkNotNull(scenario.scenarioState).getJSONObject("rollback").getBoolean("restored")) { "Rollback was not accepted by PC" }
+                        scenario.commit()
+                        log("PASS rollback: public and private state restored; PC comparison MATCH")
+                    }
                     log("상세 원인: runner-error.txt")
                     return
                 } catch (uploadError: Exception) {

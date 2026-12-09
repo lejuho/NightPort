@@ -15,7 +15,7 @@ export function options(args) {
     }else throw Error('Unknown option: '+a);
   }
   if(out.usb&&out.origin)throw Error('--usb and --origin cannot be combined');
-  if(!['membership','merkle','map','map-lifecycle','private-counter','scenario','multicircuit','hello'].includes(out.fixture))throw Error('Unknown fixture');
+  if(!['rollback','membership','merkle','map','map-lifecycle','private-counter','scenario','multicircuit','hello'].includes(out.fixture))throw Error('Unknown fixture');
   return out;
 }
 export function tunnelOrigin(data) {

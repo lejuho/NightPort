@@ -1,0 +1,30 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+export ledger tree: MerkleTree<8, Bytes<32>>;
+export ledger steps: Counter;
+witness memberLeaf(): Bytes<32>;
+witness memberPath(): MerkleTreePath<8, Bytes<32>>;
+witness nextCounter(): Uint<8>;
+
+export circuit insert(leaf: Bytes<32>, expected: Uint<8>): [] {
+  steps.increment(1);
+  const n = nextCounter();
+  assert(n == expected, "NIGHTPORT_PRIVATE_COUNTER");
+  tree.insert(disclose(leaf));
+}
+
+// All mutations precede assertions. Rejected calls must not advance either state.
+// poison=true additionally inserts an unwanted leaf before the membership error.
+export circuit verify(claimedRoot: MerkleTreeDigest, expected: Uint<8>, poison: Boolean): [] {
+  steps.increment(1);
+  const n = nextCounter();
+  assert(n == expected, "NIGHTPORT_PRIVATE_COUNTER");
+  if (disclose(poison)) { tree.insert(pad(32, "nightport-rollback-poison")); }
+  const leaf = memberLeaf();
+  const path = memberPath();
+  assert(path.leaf == leaf, "NIGHTPORT_MEMBER_LEAF");
+  const computed = merkleTreePathRoot<8, Bytes<32>>(path);
+  assert(computed == claimedRoot, "NIGHTPORT_MEMBER_PATH");
+  assert(tree.checkRoot(disclose(claimedRoot)), "NIGHTPORT_MEMBER_STALE_ROOT");
+}

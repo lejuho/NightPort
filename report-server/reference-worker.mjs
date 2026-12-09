@@ -1,3 +1,4 @@
+import {executeScenarioV2} from './scenario-v2.mjs';
 import {applyWitness} from './witness-policy.mjs';
 import {readLedger,assertLedger} from './scenario.mjs';
 import fs from 'node:fs/promises';
@@ -59,12 +60,14 @@ export async function executeReference(fixture, runtime) {
   const rt={...runtime,createCircuitContext:(...a)=>{a[6]=e.blockTimeSecs;return runtime.createCircuitContext(...a);}};
   const context=vm.createContext({__compactRuntime:rt,Uint8Array,ArrayBuffer});
   new vm.Script(`Date.now=()=>${e.blockTimeSecs}*1000; Math.random=()=>{throw Error('Nondeterministic randomness is unsupported')};\n${source}\n;globalThis.__contract=Contract;globalThis.__ledger=ledger;`).runInContext(context,{timeout:10000});
-  let active=t;
-  const witnesses=Object.fromEntries(Object.entries(t.witnesses).map(([name,spec])=>[name,ctx=>applyWitness(active.witnesses[name],ctx.privateState)]));
+  let active=t, lastPrivate;
+  const witnesses=Object.fromEntries(Object.entries(t.witnesses).map(([name,spec])=>[name,ctx=>{const r=applyWitness(active.witnesses[name],ctx.privateState);lastPrivate=r[0];return r;}]));
   const contract=new context.__contract(witnesses);
   // Public API constructs the native runtime's coin-key representation.
   const init=await contract.initialState(runtime.createConstructorContext({},e.coinPublicKeyHex));
   let ctx=rt.createCircuitContext(e.contractAddress,e.coinPublicKeyHex,init.currentContractState,init.currentPrivateState);
+  if(m.scenario?.mode==='sequential-v2')return executeScenarioV2({m,rt,contract,ledger:context.__ledger,ctx,decode,normalizeProofData,
+    activate:step=>{active=step;lastPrivate=undefined;},privateState:()=>lastPrivate});
   if(m.scenario){
     const steps=[];
     for(const step of m.cases){

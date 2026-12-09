@@ -20,6 +20,7 @@ export async function createSuiteSession({manifestPath,executable,reportsDir,ttl
       return {caseId:bundle.index.cases[i].id,circuitId:bundle.index.cases[i].circuit,status:r?.status??'NOT_RUN',
         independentlyVerified:r?.independentlyVerified??false,verificationKind:r?.verificationKind??null,
         ledger:r?.executionComparison?.ledger?.actual??null,
+        scenarioState:r?.executionComparison?.scenarioState?.actual??null,
         executionComparison:r?.executionComparison?.status??'NOT_CHECKED',
         reason:r?.reason??r?.error??null,code:r?.observed?.errorCode??null,
         resultPath:path.relative(sessionDir,path.join(c.sessionDir,'result.json')).split(path.sep).join('/')};

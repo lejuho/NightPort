@@ -24,7 +24,7 @@ export async function prepareBundle(managed, configFile, output) {
     for(let i=0;i<c.cases.length;i++) {
       const target=path.join(stage,String(i));
       if(c.circuit !== undefined && c.circuit !== c.cases[i].circuit)throw Error('config.circuit and case circuit disagree; omit config.circuit for a multi-circuit suite');
-      await packCompiled(managed,target,c.name,c.cases[i].circuit,null,(({ledgerAfter,...rest})=>rest)(c.cases[i]));
+      await packCompiled(managed,target,c.name,c.cases[i].circuit,null,(({ledgerAfter,privateAfter,...rest})=>rest)(c.cases[i]));
       const m=await readJson(path.join(target,'manifest.json'));
       if(!manifest)manifest=m;
     }
