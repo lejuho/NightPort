@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/kuiralabs/example-bboard-android",
+  "commit": "3c252b3e30c099caaa3f4f35a81e60bd6d957703",
+  "source": "contract/src/bboard.compact",
+  "sha256": "550ab7521042d322a87e7628912a23b0da52d2b2cd90bdf245909d95d26c7677",
+  "license": "Apache-2.0",
+  "note": "Unmodified upstream source. NightPort test configuration is separate."
+}

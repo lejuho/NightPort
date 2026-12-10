@@ -197,6 +197,7 @@ export async function launchUi(args=[]){
  ],erase);}finally{screen?.close();}
  // The alternate screen is gone now; leave the answers in the normal scrollback.
  if(screen)for(const [label,value] of screen.summary())console.log(clipColumns(`  ✓ ${label}  ${value}`,width()));
+ console.log(t('Environment checks run in the selected Linux/WSL shell before the tunnel and QR server start.'));
  if(command.usbSetup){
    const devices=adbDevices(outputOf('adb',['devices']));
    if(devices.length!==1)throw Error('Connect exactly one authorized Android device. Check adb devices.');

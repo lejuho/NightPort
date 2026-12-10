@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "name": "map-lifecycle",
+  "scenario": {
+    "mode": "sequential-v1",
+    "fields": [
+      "steps"
+    ]
+  },
+  "cases": [
+    {
+      "id": "insert-first",
+      "circuit": "putNew",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "7"
+        },
+        {
+          "kind": "uint64",
+          "value": "42"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "steps": "1"
+      }
+    },
+    {
+      "id": "read-first",
+      "circuit": "check",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "7"
+        },
+        {
+          "kind": "uint64",
+          "value": "42"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "steps": "2"
+      }
+    },
+    {
+      "id": "insert-second",
+      "circuit": "putNew",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "9"
+        },
+        {
+          "kind": "uint64",
+          "value": "99"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "steps": "3"
+      }
+    },
+    {
+      "id": "read-both",
+      "circuit": "checkPair",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "7"
+        },
+        {
+          "kind": "uint64",
+          "value": "42"
+        },
+        {
+          "kind": "uint64",
+          "value": "9"
+        },
+        {
+          "kind": "uint64",
+          "value": "99"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "steps": "4"
+      }
+    },
+    {
+      "id": "update-first",
+      "circuit": "updateExisting",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "7"
+        },
+        {
+          "kind": "uint64",
+          "value": "84"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "steps": "5"
+      }
+    },
+    {
+      "id": "read-updated-pair",
+      "circuit": "checkPair",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "7"
+        },
+        {
+          "kind": "uint64",
+          "value": "84"
+        },
+        {
+          "kind": "uint64",
+          "value": "9"
+        },
+        {
+          "kind": "uint64",
+          "value": "99"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "steps": "6"
+      }
+    },
+    {
+      "id": "delete-first",
+      "circuit": "erase",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "7"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "steps": "7"
+      }
+    },
+    {
+      "id": "confirm-absent",
+      "circuit": "checkAbsent",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "7"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "steps": "8"
+      }
+    },
+    {
+      "id": "read-survivor",
+      "circuit": "check",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "9"
+        },
+        {
+          "kind": "uint64",
+          "value": "99"
+        }
+      ],
+      "witnesses": {},
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "steps": "9"
+      }
+    }
+  ]
+}

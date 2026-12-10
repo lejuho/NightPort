@@ -1,5 +1,7 @@
 # NightPort
 
+[새 WSL USB 시작 가이드](QUICKSTART-CLEAN.ko.md)
+
 [English](README.md) · 한국어
 
 Compact 컨트랙트 테스트 번들을 QR로 Android 폰에 전달하고, 실제 기기에서
@@ -187,3 +189,11 @@ node --test *.test.mjs
 
 원본 라이선스와 저작권 표시는 유지합니다. Kuira 원본 내용은
 [README.UPSTREAM.md](README.UPSTREAM.md), [UPSTREAM-LICENSE](UPSTREAM-LICENSE)를 참고하세요.
+
+## 한 명령으로 개발 세션 실행
+
+프로젝트 루트 PowerShell에서 `./scripts/dev.ps1`을 실행하면 ngrok 주소 확인과 QR 서버 시작을 자동으로 처리합니다. 앱 변경 시에는 `-RebuildApk`를 붙이세요. [실행 스크립트 안내](DEV-SCRIPTS.md)를 참고하세요.
+
+## 다른 프로젝트에서 CLI로 실행
+
+`nightport inspect/init/pack/run`으로 외부 프로젝트의 컴파일 산출물과 테스트 설정을 지정할 수 있습니다. 파일 위치와 설정 이름은 자유이며, 현재 컴파일러 기본 산출물 구조와 지원 버전은 고정입니다. 설치·스키마·예시는 [PROJECT-CLI.md](PROJECT-CLI.md)를 참고하세요.

@@ -1,0 +1,57 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+// Synthetic test notes only. No asset transfers or chain-level nullifiers.
+export ledger tree: MerkleTree<8, Bytes<32>>;
+export ledger spent: Map<Bytes<32>, Boolean>;
+export ledger steps: Counter;
+export ledger consumed: Counter;
+witness noteSecret(): Bytes<32>;
+witness notePath(): MerkleTreePath<8, Bytes<32>>;
+witness nextCounter(): Uint<8>;
+
+export circuit registerNote(commitment: Bytes<32>, expected: Uint<8>): [] {
+  steps.increment(1);
+  const count = nextCounter();
+  assert(count == expected, "NIGHTPORT_PRIVATE_COUNTER");
+  assert(!tree.isFull(), "NIGHTPORT_TREE_FULL");
+  tree.insert(disclose(commitment));
+}
+
+export circuit consume(root: MerkleTreeDigest, claimed: Bytes<32>, expected: Uint<8>): [] {
+  steps.increment(1);
+  const count = nextCounter();
+  assert(count == expected, "NIGHTPORT_PRIVATE_COUNTER");
+  const n = disclose(claimed);
+  assert(!spent.member(n), "NIGHTPORT_NULLIFIER_USED");
+  // Deliberately write before authentication assertions to exercise runner rollback.
+  spent.insert(n, true);
+  consumed.increment(1);
+  const secret = noteSecret();
+  const commitment = persistentHash<Vector<2, Bytes<32>>>([pad(32, "nightport-note-v1"), secret]);
+  const p = notePath();
+  assert(p.leaf == commitment, "NIGHTPORT_NOTE_SECRET");
+  assert(merkleTreePathRoot<8, Bytes<32>>(p) == root, "NIGHTPORT_NOTE_PATH");
+  assert(tree.checkRoot(disclose(root)), "NIGHTPORT_NOTE_ROOT");
+  const derived = persistentHash<Vector<2, Bytes<32>>>([pad(32, "nightport-nullifier-v1"), secret]);
+  assert(derived == claimed, "NIGHTPORT_NULLIFIER_BINDING");
+}
+
+export circuit checkUnused(b: Bytes<32>, forged: Bytes<32>, expected: Uint<8>): [] {
+  steps.increment(1);
+  const count = nextCounter();
+  assert(count == expected, "NIGHTPORT_PRIVATE_COUNTER");
+  assert(!spent.member(disclose(b)), "NIGHTPORT_B_WAS_SPENT");
+  assert(!spent.member(disclose(forged)), "NIGHTPORT_FORGED_WAS_SPENT");
+  assert(consumed.read() == 1, "NIGHTPORT_CONSUMED_COUNT");
+}
+
+export circuit checkFinal(a: Bytes<32>, b: Bytes<32>, forged: Bytes<32>, expected: Uint<8>): [] {
+  steps.increment(1);
+  const count = nextCounter();
+  assert(count == expected, "NIGHTPORT_PRIVATE_COUNTER");
+  assert(spent.member(disclose(a)), "NIGHTPORT_A_NOT_SPENT");
+  assert(spent.member(disclose(b)), "NIGHTPORT_B_NOT_SPENT");
+  assert(!spent.member(disclose(forged)), "NIGHTPORT_FORGED_WAS_SPENT");
+  assert(consumed.read() == 2, "NIGHTPORT_CONSUMED_COUNT");
+}

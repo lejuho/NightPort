@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "name": "external-bboard",
+  "scenario": {
+    "mode": "sequential-v1",
+    "fields": [
+      "sequence"
+    ]
+  },
+  "cases": [
+    {
+      "id": "post",
+      "circuit": "post",
+      "args": [
+        {
+          "kind": "string",
+          "value": "Hello BBoard / 안녕하세요 🌙"
+        }
+      ],
+      "witnesses": {
+        "localSecretKey": {
+          "kind": "typed",
+          "value": {
+            "kind": "bytes",
+            "hex": "4242424242424242424242424242424242424242424242424242424242424242"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "sequence": "1"
+      }
+    },
+    {
+      "id": "take-down",
+      "circuit": "takeDown",
+      "args": [],
+      "witnesses": {
+        "localSecretKey": {
+          "kind": "typed",
+          "value": {
+            "kind": "bytes",
+            "hex": "4242424242424242424242424242424242424242424242424242424242424242"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "prove"
+      },
+      "ledgerAfter": {
+        "sequence": "2"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('rollback','membership','merkle','map','map-lifecycle','private-counter','scenario','multicircuit','hello')]
+    [ValidateSet('nullifier','rollback','membership','merkle','map','map-lifecycle','private-counter','scenario','multicircuit','hello')]
     [string]$Fixture = 'map',
     [switch]$RebuildApk,
     [switch]$Usb,

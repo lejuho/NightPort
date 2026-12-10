@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {environmentDoctor,parseEnvironment,formatEnvironment} from './environment-doctor.mjs';
+const good={platform:'linux',node:'22.23.5',probe:()=>true,checkFile:async()=>{}};
+test('bundle USB does not require Compact or ngrok',async()=>{const calls=[];const r=await environmentDoctor({transport:'usb'},{...good,probe:(x)=>{calls.push(x);return true;}});assert.equal(r.status,'PREREQUISITES_CHECKED');assert.deepEqual(calls,['adb']);assert.equal(r.proofVerification,'NOT_RUN');});
+test('compile and ngrok fail before execution when missing',async()=>{const r=await environmentDoctor({transport:'ngrok',compile:true},{...good,probe:()=>false});assert.equal(r.status,'BLOCKED');assert.deepEqual(r.checks.filter(c=>c.status==='FAIL').map(c=>c.id),['compact','ngrok']);});
+test('missing verifier and unsupported shell/node block',async()=>{const r=await environmentDoctor({transport:'origin'},{...good,node:'20.0.0',platform:'win32',checkFile:async()=>{throw Error();}});assert.equal(r.checks.filter(c=>c.status==='FAIL').length,3);assert.match(formatEnvironment(r,'ko'),/환경 검사/);});
+test('ADB lookup is advisory; external tunnel explicitly unchecked',async()=>{const r=await environmentDoctor({transport:'usb'},{...good,probe:()=>false});assert.equal(r.status,'PREREQUISITES_CHECKED');assert.equal(r.checks.find(c=>c.id==='adb').status,'WARN');const e=await environmentDoctor({transport:'origin'},good);assert.equal(e.checks.at(-1).status,'NOT_CHECKED');});
+test('environment CLI rejects typos, missing values and mixed project flags',()=>{assert.equal(parseEnvironment(['doctor','--environment','--transport','ngrok','--compile']).compile,true);for(const a of [['--transport'],['--transport','oops'],['--managed','foo'],['--compile','--compile']])assert.throws(()=>parseEnvironment(['doctor','--environment',...a]));});
+
+test('PASS messages confirm availability; failures retain corrective guidance',async()=>{const r=await environmentDoctor({transport:'ngrok',compile:true},good);const ko=formatEnvironment(r,'ko');assert.match(ko,/Compact 명령 실행 확인/);assert.match(ko,/ngrok 명령 실행 확인/);assert(!ko.includes('PATH에 등록하세요'));const f=await environmentDoctor({transport:'ngrok',compile:true},{...good,probe:()=>false});assert.match(formatEnvironment(f,'ko'),/PATH에 등록하세요/);});

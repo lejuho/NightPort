@@ -95,6 +95,7 @@ nightport help <command>           Command-specific help
 nightport diagnose --session <UUID> --out <new-file.json> [--include-error-text]
 nightport history [--reports <reports/verified>] [--json]
 nightport compare --baseline <session-id[,id...]> --candidate <session-id[,id...]> [--json]
+nightport doctor --environment [--transport usb|ngrok|origin] [--compile] [--json]
 nightport doctor --managed <compiled-directory> --tests <tests.json> [--json]
 nightport inspect --managed <compiled-directory>
 nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name] [--witness-module <new-witnesses.mjs>]
@@ -119,12 +120,13 @@ export async function main(args) {
     const command=args[0]==='help'?args[1]:args[0];const {COMMAND_HELP}=await import('./terminal-ui.mjs');
     if(command==='diagnose'){const {DIAGNOSE_HELP}=await import('./diagnostics.mjs');console.log(DIAGNOSE_HELP);return;}
     if(['history','compare'].includes(command)){const {PERFORMANCE_HELP}=await import('./performance.mjs');console.log(PERFORMANCE_HELP);return;}
-    if(command==='doctor'){const {DOCTOR_HELP}=await import('./doctor.mjs');console.log(DOCTOR_HELP);return;}
+    if(command==='doctor'){const {DOCTOR_HELP}=await import('./doctor.mjs');const {ENV_HELP}=await import('./environment-doctor.mjs');console.log(ENV_HELP+'\n\n'+DOCTOR_HELP);return;}
     if(!COMMAND_HELP[command])throw Error('Unknown help topic: '+command);
     console.log(helpText(command,COMMAND_HELP[command]));return;
   }
   if(args[0]==='diagnose'){const {diagnosticsCli}=await import('./diagnostics.mjs');await diagnosticsCli([...args]);return;}
   if(['history','compare'].includes(args[0])){const {performanceCli}=await import('./performance.mjs');await performanceCli([...args]);return;}
+  if(args[0]==='doctor'&&args.includes('--environment')){const {parseEnvironment,environmentDoctor,formatEnvironment}=await import('./environment-doctor.mjs');const opt=parseEnvironment(args);const r=await environmentDoctor(opt);console.log(opt.json?JSON.stringify(r,null,2):formatEnvironment(r,locale.language??'en'));process.exitCode=r.status==='BLOCKED'?1:0;return;}
   const opt=parseArgs([...args]);
   if(opt.command==='help'){console.log(helpText('help',HELP));return;}
   if(opt.command==='doctor'){const {doctor,formatDoctor}=await import('./doctor.mjs');const report=await doctor(opt,{inspectManaged,packProject});console.log(opt.json?JSON.stringify(report,null,2):formatDoctor(report,locale.language??'en'));process.exitCode=report.status==='BLOCKED'?1:0;return;}

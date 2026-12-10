@@ -1,3 +1,4 @@
+import {environmentDoctor,formatEnvironment} from '../report-server/environment-doctor.mjs';
 import {spawn} from 'node:child_process';
 import net from 'node:net';
 import path from 'node:path';
@@ -15,7 +16,7 @@ export function options(args) {
     }else throw Error('Unknown option: '+a);
   }
   if(out.usb&&out.origin)throw Error('--usb and --origin cannot be combined');
-  if(!['rollback','membership','merkle','map','map-lifecycle','private-counter','scenario','multicircuit','hello'].includes(out.fixture))throw Error('Unknown fixture');
+  if(!['nullifier','rollback','membership','merkle','map','map-lifecycle','private-counter','scenario','multicircuit','hello'].includes(out.fixture))throw Error('Unknown fixture');
   return out;
 }
 export function tunnelOrigin(data) {
@@ -39,6 +40,9 @@ async function main() {
   const script=path.join(report,`build-${opt.fixture}.sh`);
   const manifest=opt.manifest?path.resolve(opt.manifest):null;
   await access(manifest??script);
+  const readiness=await environmentDoctor({transport:opt.usb?'usb':opt.origin?'origin':'ngrok',compile:!manifest});
+  console.log(formatEnvironment(readiness,process.env.NIGHTPORT_LANG??'en'));
+  if(readiness.status==='BLOCKED')throw Error('Environment check blocked startup. Fix FAIL items and retry. / FAIL 항목을 해결한 뒤 다시 실행하세요.');
   await freePort(8787);
   let tunnel,job,stopping=false;
   const stop=()=>{stopping=true;for(const p of [job,tunnel])if(p?.pid){try{process.kill(-p.pid,'SIGTERM');}catch{}}};
