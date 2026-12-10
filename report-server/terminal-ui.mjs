@@ -38,7 +38,7 @@ Proof verification is local; no transactions are submitted on-chain.
 `;
 export const COMMAND_HELP={
  inspect:'nightport inspect --managed <compiled-directory>\nInspect the supported compiler metadata and artifact files. No execution.',
- init:'nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name]\nCreate a test draft. Replace TODO values before packing. Existing files are never overwritten.',
+ init:'nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name] [--witness-module <new-witnesses.mjs>]\nCreate a test draft and optionally a witness adapter. Replace TODO values and implement generated bodies before packing. Existing files are never overwritten.',
  pack:'nightport pack --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory>\nPackage artifacts and test settings. This does not generate or verify proofs.',
  run:'nightport run --manifest <bundle/manifest.json> [--usb | --origin https://host]\nnightport run --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory> [--usb | --origin https://host]\nRun in Linux/WSL. Default: ngrok. For guided USB setup use nightport ui.\nDirect --usb runs the local server; configure adb reverse tcp:8787 tcp:8787 separately.',
  ui:UI_HELP

@@ -128,7 +128,7 @@ USB: 인증된 Android 기기와 ADB가 필요하며 ngrok 계정은 필요 없�
 검증은 로컬에서 수행하며 온체인으로 제출하지 않습니다.
 메뉴·도움말만 언어가 바뀝니다. 하위 도구의 원본 로그는 그대로 표시합니다.`,
  inspect:'nightport inspect --managed <컴파일_산출물_폴더>\n지원하는 컴파일러 메타데이터와 파일을 확인합니다. 회로를 실행하지는 않습니다.',
- init:'nightport init --managed <산출물_폴더> --tests <새_tests.json> [--name demo] [--circuit 회로명]\n테스트 초안을 만듭니다. TODO 입력값을 편집한 뒤 pack하세요. 기존 파일은 덮어쓰지 않습니다.',
+ init:'nightport init --managed <산출물_폴더> --tests <새_tests.json> [--name demo] [--circuit 회로명] [--witness-module <새_witnesses.mjs>]\n테스트 설정과 선택적으로 witness 구현 골격을 생성합니다. TODO와 미구현 함수를 채운 뒤 doctor로 확인하세요. 기존 파일은 덮어쓰지 않습니다.',
  pack:'nightport pack --managed <산출물_폴더> --tests <tests.json> --out <새_번들_폴더>\n컴파일 산출물과 테스트 설정을 묶습니다. 증명 생성·검증은 수행하지 않습니다.',
  run:'nightport run --manifest <번들/manifest.json> [--usb | --origin https://host]\nnightport run --managed <산출물_폴더> --tests <tests.json> --out <새_번들_폴더> [--usb | --origin https://host]\nLinux/WSL에서 실행합니다. 기본 연결은 ngrok입니다.\n직접 --usb를 사용하면 adb reverse tcp:8787 tcp:8787 설정이 별도로 필요합니다.\n자동 USB 설정과 선택형 안내는 nightport ui를 사용하세요.'
 };

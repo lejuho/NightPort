@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {witnessScaffold,writeNewDrafts} from './witness-scaffold.mjs';
 import {constructorArity} from './initialization.mjs';
 import {splitCircuits} from './proof-circuits.mjs';
 import {languageArgs,language,t,helpText} from './terminal-i18n.mjs';
@@ -14,7 +15,7 @@ const json=async p=>JSON.parse((await fs.readFile(p,'utf8')).replace(/^\uFEFF/,'
 export function parseArgs(args) {
   const command=args.shift()??'help';
   if(['--help','-h','help'].includes(command))return {command:'help'};
-  const allowed={doctor:['managed','tests','json'],inspect:['managed'],init:['managed','tests','name','circuit'],pack:['managed','tests','out'],run:['managed','tests','out','manifest','usb','origin']}[command];
+  const allowed={doctor:['managed','tests','json'],inspect:['managed'],init:['managed','tests','name','circuit','witness-module'],pack:['managed','tests','out'],run:['managed','tests','out','manifest','usb','origin']}[command];
   if(!allowed)throw Error('Unknown command: '+command);
   const out={command};
   for(let i=0;i<args.length;i++){
@@ -62,9 +63,17 @@ export async function initTests(opt) {
   const config={schema:1,name,cases};
   if(inspection.constructorArgCount>0)config.initialization={constructorArgs:Array.from({length:inspection.constructorArgCount},()=>({kind:'TODO',note:'Review generated initialState parameter types'})),privateState:{kind:'struct',fields:{}}};
   const target=path.resolve(opt.tests);
-  await fs.mkdir(path.dirname(target),{recursive:true});
-  await fs.writeFile(target,JSON.stringify(config,null,2)+'\n',{flag:'wx'});
-  return {tests:target,cases:cases.length,needsEditing:inspection.constructorArgCount>0||cases.some(c=>c.args.length||Object.keys(c.witnesses).length),note:'Review inputs and expected outcomes. Each case starts from fresh state unless a sequential scenario is configured.'};
+  const drafts=[];
+  if(opt['witness-module']) {
+    const modulePath=path.resolve(opt['witness-module']);
+    const source=witnessScaffold(inspection.witnesses);
+    config.witnessModule=path.relative(path.dirname(target),modulePath).split(path.sep).join('/');
+    for(const c of cases)c.witnesses=Object.fromEntries(inspection.witnesses.map(w=>[w.name,{kind:'module',export:w.name}]));
+    drafts.push([modulePath,source]);
+    if(!config.initialization)config.initialization={constructorArgs:[],privateState:{kind:'struct',fields:{}}};
+  }
+  await writeNewDrafts([[target,JSON.stringify(config,null,2)+'\n'],...drafts]);
+  return {tests:target,...(opt['witness-module']?{witnessModule:path.resolve(opt['witness-module'])}:{}),cases:cases.length,needsEditing:inspection.constructorArgCount>0||cases.some(c=>c.args.length||Object.keys(c.witnesses).length),note:'Review inputs and expected outcomes. Each case starts from fresh state unless a sequential scenario is configured.'};
 }
 export async function packProject(opt) {
   const info=await inspectManaged(opt.managed);
@@ -85,7 +94,7 @@ nightport help <command>           Command-specific help
 
 nightport doctor --managed <compiled-directory> --tests <tests.json> [--json]
 nightport inspect --managed <compiled-directory>
-nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name]
+nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name] [--witness-module <new-witnesses.mjs>]
 nightport pack --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory>
 nightport run --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory> [--usb | --origin https://host]
 nightport run --manifest <existing-bundle/manifest.json> [--usb | --origin https://host]

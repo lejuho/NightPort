@@ -1,3 +1,4 @@
+import {DRAFT_MARKER} from './witness-scaffold.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {Script} from 'node:vm';
@@ -6,6 +7,7 @@ import {createHash} from 'node:crypto';
 // Portable source adapter, not a security sandbox. Compile without executing code.
 export function moduleProgram(source) {
   if(typeof source!=='string'||Buffer.byteLength(source)>65536)throw Error('Witness module exceeds 64 KiB');
+  if(source.includes(DRAFT_MARKER))throw Error('Implement generated witness bodies before packing: '+DRAFT_MARKER);
   source=source.replace(/^\uFEFF/,'');
   const declaration=/\bexport\s+const\s+witnesses\s*=/g;
   if((source.match(declaration)??[]).length!==1)throw Error('Witness module must export const witnesses exactly once');
