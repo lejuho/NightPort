@@ -10,9 +10,20 @@ export function languageArgs(args,env=process.env){
  return {args:rest,language:selected};
 }
 export const KO={
+ 'One-time consumption':'널리파이어 1회 소비',
+ 'Nullifiers, replay rejection and recovery':'재소비·위조 거절과 실패 후 정상 소비',
  'Choose a number (q to cancel): ':'번호 선택 (q: 취소): ',
  'Select one of the numbers above.':'위 목록에 있는 번호를 입력하세요.',
  ' ↑/↓ select · Enter continue · Esc cancel':' ↑/↓ 선택 · Enter 다음 · Esc 취소',
+ ' ↑/↓ select · Enter continue · Esc back · q cancel':' ↑/↓ 선택 · Enter 다음 · Esc 이전 · q 취소',
+ 'Choose a number (b to go back, q to cancel): ':'번호 선택 (b: 이전, q: 취소): ',
+ '(leave empty to go back)':'(비우고 Enter: 이전)',
+ '! adb was not found. Install Android platform-tools or choose another connection.':'! adb를 찾지 못했습니다. Android platform-tools를 설치하거나 다른 연결을 선택하세요.',
+ '! More than one Android device is connected. Leave one connected.':'! Android 기기가 여러 대 연결돼 있습니다. 한 대만 남겨 두세요.',
+ '! No authorized Android device found. Connect the phone and allow USB debugging.':'! 인증된 Android 기기가 없습니다. 폰을 연결하고 USB 디버깅을 허용하세요.',
+ 'Check again':'다시 확인', 'Change connection':'연결 방식 변경',
+ 'Progress':'진행', 'Selected':'선택한 값',
+ ' Type or paste · Enter continue · Esc back':' 입력 또는 붙여넣기 · Enter 다음 · Esc 이전',
  'Mobile circuit test runner':'모바일 회로 테스트 도구',
  'Configure > Scan QR > Prove on phone > Verify on PC':'설정 > QR 스캔 > 폰에서 증명 > PC에서 검증',
  'WSL environment':'WSL 배포판 선택',
@@ -123,4 +134,6 @@ USB: 인증된 Android 기기와 ADB가 필요하며 ngrok 계정은 필요 없�
 };
 export function helpText(topic,fallback){return current==='ko'?(KO_HELP[topic]??fallback):fallback;}
 // Hangul/CJK occupy two terminal columns. Keep menu redraws on one physical line.
-export function clipColumns(text,limit){let out='',used=0;for(const c of text){const n=c.codePointAt(0),width=/\p{Mark}/u.test(c)?0:(n>=0x1100&&(n<=0x115f||n>=0x2e80&&n<=0xa4cf||n>=0xac00&&n<=0xd7a3||n>=0xf900&&n<=0xfaff||n>=0xff01&&n<=0xff60||n>=0x1f300)?2:1);if(used+width>limit)break;out+=c;used+=width;}return out;}
+const charColumns=c=>{const n=c.codePointAt(0);return /\p{Mark}/u.test(c)?0:(n>=0x1100&&(n<=0x115f||n>=0x2e80&&n<=0xa4cf||n>=0xac00&&n<=0xd7a3||n>=0xf900&&n<=0xfaff||n>=0xff01&&n<=0xff60||n>=0x1f300)?2:1);};
+export function textColumns(text){let used=0;for(const c of text)used+=charColumns(c);return used;}
+export function clipColumns(text,limit){let out='',used=0;for(const c of text){const width=charColumns(c);if(used+width>limit)break;out+=c;used+=width;}return out;}

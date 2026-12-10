@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- design/design.md canvas. Keeps the launch background in step with MainActivity. -->
+    <color name="nightport_canvas">#FFFFFF</color>
+</resources>

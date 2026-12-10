@@ -1,4 +1,5 @@
-import {languageArgs,language,t,helpText,clipColumns} from './terminal-i18n.mjs';
+import {languageArgs,language,t,helpText,clipColumns,textColumns} from './terminal-i18n.mjs';
+import {createScreen} from './terminal-screen.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -15,6 +16,7 @@ export const FIXTURES=[
  ['merkle','Merkle tree','Insert leaves and check roots'],
  ['membership','Membership','Valid proofs and invalid leaf/path/root rejection'],
  ['rollback','Rollback and retry','Restore public/private state after rejection'],
+ ['nullifier','One-time consumption','Nullifiers, replay rejection and recovery'],
  ['map','Map basics','Insert and read two entries']
 ];
 export const UI_HELP=`NightPort — mobile circuit tests
@@ -65,28 +67,49 @@ export function plan(options,environment){
 }
 function run(exe,args,opts={}){return new Promise((resolve,reject)=>{const child=spawn(exe,args,{stdio:'inherit',shell:false,...opts});child.once('error',reject);child.once('exit',(code,signal)=>resolve(signal?130:code??1));});}
 function outputOf(exe,args){const r=spawnSync(exe,args,{encoding:'utf8',timeout:15000,windowsHide:true});if(r.error||r.status!==0)throw Error(`${exe} failed: ${r.error?.message??r.stderr?.trim()??r.status}`);return r.stdout.trim();}
-async function choose(title,items,plain){
+const FIRST_HINT=' ↑/↓ select · Enter continue · Esc cancel',BACK_HINT=' ↑/↓ select · Enter continue · Esc back · q cancel';
+const width=()=>Math.max(1,(process.stdout.columns??80)-2);
+// Rows a block of text occupies after terminal wrapping; used to erase exactly what was printed.
+export function rowsOf(text,columns=process.stdout.columns??80){return text.split('\n').reduce((sum,l)=>sum+Math.max(1,Math.ceil(textColumns(l)/Math.max(1,columns))),0);}
+export function adbDevices(stdout){return String(stdout??'').split(/\r?\n/).map(l=>l.trim()).filter(l=>/^\S+\s+device$/.test(l)).map(l=>l.split(/\s+/)[0]);}
+function listDevices(exe){const r=spawnSync(exe,['devices'],{encoding:'utf8',timeout:15000,windowsHide:true});return r.error||r.status!==0?null:adbDevices(r.stdout);}
+// Runs steps in order. A step throwing BACK returns to the previous step that ran; BACK on the first one cancels.
+export async function walk(steps,erase=()=>{}){
+ const done=[];const next=from=>{let i=from;while(i<steps.length&&steps[i].when&&!steps[i].when())i++;return i;};
+ for(let i=next(0);i<steps.length;){
+  try{const rows=await steps[i].run(done.length===0);done.push({i,rows:rows??0});i=next(i+1);}
+  catch(e){if(e.message!=='BACK')throw e;const prev=done.pop();if(!prev)throw Error('CANCELLED');erase(prev.rows);i=prev.i;}
+ }
+}
+async function choose(title,items,plain,first=false){
  title=t(title);items=items.map(([label,detail])=>[t(label),t(detail)]);
  if(plain){
    const rl=createInterface({input:process.stdin,output:process.stdout});
    try{console.log('\n'+title);items.forEach(([label,detail],i)=>console.log(`  ${i+1}. ${label}${detail?' — '+detail:''}`));
-     for(;;){const a=(await rl.question(t('Choose a number (q to cancel): '))).trim();if(a==='q')throw Error('CANCELLED');const n=Number(a);if(Number.isInteger(n)&&n>=1&&n<=items.length)return n-1;console.log(t('Select one of the numbers above.'));}
+     for(;;){const a=(await rl.question(t(first?'Choose a number (q to cancel): ':'Choose a number (b to go back, q to cancel): '))).trim();if(a==='q')throw Error('CANCELLED');if(a==='b'&&!first)throw Error('BACK');const n=Number(a);if(Number.isInteger(n)&&n>=1&&n<=items.length)return n-1;console.log(t('Select one of the numbers above.'));}
    }finally{rl.close();process.stdin.pause();}
  }
  readline.emitKeypressEvents(process.stdin);const wasRaw=process.stdin.isRaw;process.stdin.setRawMode(true);process.stdin.resume();
  let selected=0,drawn=false;
- const line=s=>clipColumns(s,Math.max(1,(process.stdout.columns??80)-2))+'\n';
- const draw=()=>{if(drawn)process.stdout.write(`\x1b[${items.length+2}A\x1b[J`);process.stdout.write(line(title));items.forEach(([label,detail],i)=>process.stdout.write(line(` ${i===selected?'›':' '} ${label}${i===selected&&detail?'  '+detail:''}`)));process.stdout.write(line(t(' ↑/↓ select · Enter continue · Esc cancel')));drawn=true;};
+ const line=s=>clipColumns(s,width())+'\n';
+ const clear=()=>{if(drawn)process.stdout.write(`\x1b[${items.length+2}A\x1b[J`);};
+ const draw=()=>{clear();process.stdout.write(line(title));items.forEach(([label,detail],i)=>process.stdout.write(line(` ${i===selected?'›':' '} ${label}${i===selected&&detail?'  '+detail:''}`)));process.stdout.write(line(t(first?FIRST_HINT:BACK_HINT)));drawn=true;};
  draw();
  return new Promise((resolve,reject)=>{
-   const done=(error)=>{process.stdin.off('keypress',key);process.stdin.setRawMode(wasRaw??false);process.stdin.pause();error?reject(error):resolve(selected);};
-   const key=(str,k={})=>{if(k.name==='escape'||str==='q'||k.ctrl&&k.name==='c')return done(Error('CANCELLED'));if(k.name==='up')selected=(selected+items.length-1)%items.length;else if(k.name==='down')selected=(selected+1)%items.length;else if(k.name==='return')return done();else return;draw();};
+   // The menu removes itself; the caller prints a one-line summary of the answer in its place.
+   const done=(error)=>{process.stdin.off('keypress',key);process.stdin.setRawMode(wasRaw??false);process.stdin.pause();clear();error?reject(error):resolve(selected);};
+   const key=(str,k={})=>{if(str==='q'||k.ctrl&&k.name==='c')return done(Error('CANCELLED'));if(k.name==='escape'||k.name==='left')return done(Error(first?'CANCELLED':'BACK'));if(k.name==='up')selected=(selected+items.length-1)%items.length;else if(k.name==='down')selected=(selected+1)%items.length;else if(k.name==='return')return done();else return;draw();};
    process.stdin.on('keypress',key);
  });
 }
-async function input(label,initial=''){
- label=t(label);
- const rl=createInterface({input:process.stdin,output:process.stdout});try{return (await rl.question(`${label}${initial?' ['+initial+']':''}: `)).trim()||initial;}finally{rl.close();process.stdin.pause();}
+// An empty answer goes back one step. In cursor mode the prompt line is removed once answered.
+async function input(label,plain){
+ const prompt=`${t(label)} ${t('(leave empty to go back)')}: `;
+ const rl=createInterface({input:process.stdin,output:process.stdout});let answer;
+ try{answer=(await rl.question(prompt)).trim();}finally{rl.close();process.stdin.pause();}
+ if(!plain)process.stdout.write(`\x1b[${rowsOf(prompt+answer)}A\x1b[J`);
+ if(!answer)throw Error('BACK');
+ return answer;
 }
 export async function launchUi(args=[]){
  const parsed=languageArgs(args);args=parsed.args;language(parsed.language??'en');
@@ -95,48 +118,87 @@ export async function launchUi(args=[]){
  if(!process.stdin.isTTY||!process.stdout.isTTY)throw Error('The guided launcher needs an interactive terminal. Use nightport help for scriptable commands.');
  const plain=args.includes('--plain')||process.env.TERM==='dumb'||!!process.env.NO_COLOR||(process.stdout.rows??24)<18;
  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
- if(!parsed.language){const selected=await choose('Language / 언어',[['English',''],['한국어','']],plain);language(selected===1?'ko':'en');}
- console.log('\n'+(plain?'NIGHTPORT':'  ▟▙  NIGHTPORT')+'\n  '+t('Mobile circuit test runner')+'\n\n  '+t('Configure > Scan QR > Prove on phone > Verify on PC')+'\n');
- let windowsProject=null,distro=process.env.WSL_DISTRO_NAME;
+ // Everything a step prints goes through say() so going back can erase exactly those rows.
+ // Full-screen layout when the terminal has room for it; otherwise the line-by-line menus below.
+ const screen=!plain&&(process.stdout.columns??80)>=80&&(process.stdout.rows??24)>=22?createScreen():null;
+ const say=text=>{process.stdout.write(text+'\n');return rowsOf(text);};
+ const erase=rows=>{if(screen)screen.erase(rows);else if(!plain&&rows>0)process.stdout.write(`\x1b[${rows}A\x1b[J`);};
+ const kept=(label,value)=>screen?screen.kept(label,value):say(clipColumns(`  ${plain?'-':'✓'} ${t(label)}  ${value}`,width()));
+ const pick=(title,items,first=false,body=[])=>screen?screen.choose(title,items,first,body):choose(title,items,plain,first);
+ const ask=label=>screen?screen.input(label):input(label,plain);
+ const banner=()=>screen?0:say('\n'+(plain?'NIGHTPORT':'  ▟▙  NIGHTPORT')+'\n  '+t('Mobile circuit test runner')+'\n\n  '+t('Configure > Scan QR > Prove on phone > Verify on PC')+'\n');
+ let windowsProject=null,distro=process.env.WSL_DISTRO_NAME,distros=[];
  if(process.platform==='win32'){
    windowsProject=root;
    const list=spawnSync('wsl.exe',['-l','-q'],{encoding:'utf16le',timeout:10000,windowsHide:true});
-   const distros=(list.stdout??'').replaceAll('\0','').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('docker-'));
+   distros=(list.stdout??'').replaceAll('\0','').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('docker-'));
    if(list.error||list.status!==0||!distros.length)throw Error('No WSL distribution found. Use a Linux shell with Node, Compact and the native verifier installed.');
    distros.sort((a,b)=>(a==='Ubuntu-24.04'?-1:b==='Ubuntu-24.04'?1:0));
-   distro=distros[await choose('WSL environment',distros.map(d=>[d,d==='Ubuntu-24.04'?'Recommended for this checkout':'']),plain)];
  }else if(process.env.WSL_DISTRO_NAME){
    const win=outputOf('wslpath',['-w',root]);
    // Existing Windows build wrapper supports checkouts on a Windows drive.
    if(/^[A-Za-z]:\\/.test(win))windowsProject=win;
  }
- const own=await choose('1 / 4  Test source',[['Built-in sample','Start with a known test suite'],['Existing bundle','Use your bundle/manifest.json']],plain);
- const options={};
- if(own){
-   const entered=await input('Manifest path');if(!entered)throw Error('A manifest path is required');
-   const local=await fs.realpath(path.resolve(entered));const m=JSON.parse(await fs.readFile(local,'utf8'));
-   if(m.schema!==2||!Array.isArray(m.cases))throw Error('Expected a NightPort schema 2 bundle manifest');
-   options.manifest=process.platform==='win32'?outputOf('wsl.exe',['-d',distro,'--exec','wslpath','-a',local.replaceAll('\\','/')]):local;
- }else options.fixture=FIXTURES[await choose('Choose a sample',FIXTURES.map(([,name,detail])=>[name,detail]),plain)][0];
- const transports=['usb','ngrok','origin'];
- options.transport=transports[await choose('2 / 4  Phone connection',[
-   ['USB cable','No account required · enable USB debugging'],
-   ['Wireless / ngrok','Existing ngrok account and authentication required'],
-   ['Existing HTTPS tunnel','Bring your own tunnel to port 8787']
- ],plain)];
- if(options.transport==='origin')options.origin=originValue(await input('HTTPS origin'));
- options.rebuild=false;
- if(windowsProject)options.rebuild=(await choose('3 / 4  Android app',[
-   ['Use installed APK','Choose this when only tests/contracts changed'],
-   ['Rebuild and install APK','USB debugging connection required']
- ],plain))===1;
- else console.log('\n'+t('3 / 4  Android app: use the installed NightPort APK.'));
- const command=plan(options,{root,windowsProject,distro});
- await fs.access(options.manifest?(process.platform==='win32'?outputOf('wsl.exe',['-d',distro,'--exec','wslpath','-w',options.manifest]):options.manifest):path.join(root,'report-server',`build-${options.fixture}.sh`));
- console.log('\n'+t('4 / 4  Review')+'\n  '+t('Test')+': '+(options.manifest??options.fixture)+'\n  '+t('Connection')+': '+options.transport+'\n  APK: '+t(options.rebuild?'rebuild + install':'use installed app')+'\n  '+t('Environment')+': '+(distro??'Linux')+'\n\n'+t('Command')+'\n'+command.preview+'\n');
- if(await choose('Start session?',[['Start','Prepare the session and show its QR'],['Cancel','No build or session will be started']],plain))return;
+ if(parsed.language)banner();
+ const options={rebuild:false};let own=0,command=null;
+ const adb=windowsProject?'adb.exe':'adb';
+ const transports=[['usb','USB cable','No account required · enable USB debugging'],['ngrok','Wireless / ngrok','Existing ngrok account and authentication required'],['origin','Existing HTTPS tunnel','Bring your own tunnel to port 8787']];
+ try{await walk([
+  {when:()=>!parsed.language,run:async first=>{
+    const selected=await pick('Language / 언어',[['English',''],['한국어','']],first);language(selected===1?'ko':'en');
+    return kept('Language / 언어',selected===1?'한국어':'English')+banner();}},
+  {when:()=>process.platform==='win32',run:async first=>{
+    distro=distros[await pick('WSL environment',distros.map(d=>[d,d==='Ubuntu-24.04'?'Recommended for this checkout':'']),first)];
+    return kept('Environment',distro);}},
+  {run:async first=>{own=await pick('1 / 4  Test source',[['Built-in sample','Start with a known test suite'],['Existing bundle','Use your bundle/manifest.json']],first);delete options.manifest;delete options.fixture;}},
+  {when:()=>!own,run:async()=>{
+    const [id,name]=FIXTURES[await pick('Choose a sample',FIXTURES.map(([,name,detail])=>[name,detail]))];options.fixture=id;
+    return kept('Test',t('Built-in sample')+' · '+t(name));}},
+  {when:()=>!!own,run:async()=>{
+    const entered=await ask('Manifest path');
+    const local=await fs.realpath(path.resolve(entered));const m=JSON.parse(await fs.readFile(local,'utf8'));
+    if(m.schema!==2||!Array.isArray(m.cases))throw Error('Expected a NightPort schema 2 bundle manifest');
+    options.manifest=process.platform==='win32'?outputOf('wsl.exe',['-d',distro,'--exec','wslpath','-a',local.replaceAll('\\','/')]):local;
+    return kept('Test',t('Existing bundle')+' · '+local);}},
+  {run:async()=>{
+    for(;;){
+      const [id,label]=transports[await pick('2 / 4  Phone connection',transports.map(([,label,detail])=>[label,detail]))];
+      options.transport=id;delete options.origin;
+      if(id==='origin')return 0;
+      if(id!=='usb')return kept('Connection',t(label));
+      // Check the phone now, while the choice can still be changed, instead of failing after Start.
+      for(;;){
+        const devices=listDevices(adb);
+        if(devices===null&&windowsProject)return kept('Connection',t(label));
+        if(devices?.length===1)return kept('Connection',t(label)+' · '+devices[0]);
+        const problem=devices===null?'! adb was not found. Install Android platform-tools or choose another connection.':devices.length?'! More than one Android device is connected. Leave one connected.':'! No authorized Android device found. Connect the phone and allow USB debugging.';
+        if(await pick(problem,[['Check again',''],['Change connection','']])===1)break;
+      }
+    }}},
+  {when:()=>options.transport==='origin',run:async()=>{
+    options.origin=originValue(await ask('HTTPS origin'));
+    return kept('Connection',t('Existing HTTPS tunnel')+' · '+options.origin);}},
+  {when:()=>!!windowsProject,run:async()=>{
+    options.rebuild=(await pick('3 / 4  Android app',[['Use installed APK','Choose this when only tests/contracts changed'],['Rebuild and install APK','USB debugging connection required']]))===1;
+    return kept('APK',t(options.rebuild?'rebuild + install':'use installed app'));}},
+  {run:async()=>{
+    command=plan(options,{root,windowsProject,distro});
+    await fs.access(options.manifest?(process.platform==='win32'?outputOf('wsl.exe',['-d',distro,'--exec','wslpath','-w',options.manifest]):options.manifest):path.join(root,'report-server',`build-${options.fixture}.sh`));
+    const note=windowsProject?[]:[t('3 / 4  Android app: use the installed NightPort APK.')];
+    const review='  '+t('Test')+': '+(options.manifest??options.fixture)+'\n  '+t('Connection')+': '+options.transport+'\n  APK: '+t(options.rebuild?'rebuild + install':'use installed app')+'\n  '+t('Environment')+': '+(distro??'Linux')+'\n\n'+t('Command')+'\n'+command.preview;
+    const starts=[['Start','Prepare the session and show its QR'],['Cancel','No build or session will be started']];
+    let start;
+    if(screen)start=await screen.choose('4 / 4  Review',starts,false,[...note,review,'',t('Start session?')]);
+    else{
+      const rows=note.reduce((sum,line)=>sum+say('\n'+line),0)+say('\n'+t('4 / 4  Review')+'\n'+review+'\n');
+      try{start=await choose('Start session?',starts,plain);}catch(e){if(e.message==='BACK')erase(rows);throw e;}
+    }
+    if(start===1)throw Error('CANCELLED');}}
+ ],erase);}finally{screen?.close();}
+ // The alternate screen is gone now; leave the answers in the normal scrollback.
+ if(screen)for(const [label,value] of screen.summary())console.log(clipColumns(`  ✓ ${label}  ${value}`,width()));
  if(command.usbSetup){
-   const devices=outputOf('adb',['devices']).split(/\r?\n/).filter(l=>/^\S+\s+device$/.test(l)).map(l=>l.split(/\s+/)[0]);
+   const devices=adbDevices(outputOf('adb',['devices']));
    if(devices.length!==1)throw Error('Connect exactly one authorized Android device. Check adb devices.');
    const code=await run('adb',['-s',devices[0],'reverse','tcp:8787','tcp:8787']);if(code!==0)throw Error('ADB reverse failed');
  }
