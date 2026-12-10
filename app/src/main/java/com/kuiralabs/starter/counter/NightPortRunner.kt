@@ -30,6 +30,7 @@ object NightPortRunner {
         scenario?.begin()
 
         try {
+            File(folder, "measurement.json").writeText(NightPortMeasurement.capture(context).toString(2))
             val compatibility = index.getJSONObject("compatibility")
             require(compatibility.getString("compactc") == "0.31.0")
             require(compatibility.getString("compactRuntime") == "0.16.0") {

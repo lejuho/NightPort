@@ -92,6 +92,8 @@ nightport ui [--plain]             Choose test, USB/wireless and APK action
 nightport help <command>           Command-specific help
 --lang en | --lang ko              English / 한국어 (or NIGHTPORT_LANG)
 
+nightport history [--reports <reports/verified>] [--json]
+nightport compare --baseline <session-id[,id...]> --candidate <session-id[,id...]> [--json]
 nightport doctor --managed <compiled-directory> --tests <tests.json> [--json]
 nightport inspect --managed <compiled-directory>
 nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name] [--witness-module <new-witnesses.mjs>]
@@ -114,10 +116,12 @@ export async function main(args) {
   }
   if((args[0]==='help'&&args[1])||(args.length>1&&args.some(a=>a==='--help'||a==='-h'))) {
     const command=args[0]==='help'?args[1]:args[0];const {COMMAND_HELP}=await import('./terminal-ui.mjs');
+    if(['history','compare'].includes(command)){const {PERFORMANCE_HELP}=await import('./performance.mjs');console.log(PERFORMANCE_HELP);return;}
     if(command==='doctor'){const {DOCTOR_HELP}=await import('./doctor.mjs');console.log(DOCTOR_HELP);return;}
     if(!COMMAND_HELP[command])throw Error('Unknown help topic: '+command);
     console.log(helpText(command,COMMAND_HELP[command]));return;
   }
+  if(['history','compare'].includes(args[0])){const {performanceCli}=await import('./performance.mjs');await performanceCli([...args]);return;}
   const opt=parseArgs([...args]);
   if(opt.command==='help'){console.log(helpText('help',HELP));return;}
   if(opt.command==='doctor'){const {doctor,formatDoctor}=await import('./doctor.mjs');const report=await doctor(opt,{inspectManaged,packProject});console.log(opt.json?JSON.stringify(report,null,2):formatDoctor(report,locale.language??'en'));process.exitCode=report.status==='BLOCKED'?1:0;return;}

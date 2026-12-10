@@ -123,7 +123,7 @@ export async function createSession({ manifestPath, executable, reportsDir, ttlM
             caseId: body.caseId, bundleHash: bundle.hash, receiptHash, ...evaluation };
           try {
             await writeFile(path.join(sessionDir, 'bundle-index.json'), bundle.bytes);
-            await writeFile(path.join(sessionDir, 'device-report.json'), JSON.stringify({ kind: body.kind, caseId: body.caseId, bundleHash: bundle.hash, observation: observed, trust: 'device-reported' }, null, 2));
+            await writeFile(path.join(sessionDir, 'device-report.json'), JSON.stringify({ kind: body.kind, caseId: body.caseId, bundleHash: bundle.hash, observation: observed, measurement: body.measurement ?? null, trust: 'device-reported' }, null, 2));
             await persist();
           } catch (error) { job = null; throw error; }
           log(job.status + ' ' + job.caseId + ': ' + job.reason + ' / 기기 보고 기반, 암호학적 독립 검증 아님');

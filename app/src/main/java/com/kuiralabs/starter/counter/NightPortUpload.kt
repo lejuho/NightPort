@@ -20,6 +20,7 @@ object NightPortUpload {
             .put("device", JSONObject().put("model", Build.MODEL).put("androidApi", Build.VERSION.SDK_INT)
                 .put("runnerVersion", "bundle-runner/6")
                 .put("executeMs", deviceReport.getLong("executeMs")).put("proveMs", deviceReport.getLong("proveMs")))
+        body.put("measurement", JSONObject(File(folder, "measurement.json").readText()))
         if (index.has("executionComparison")) {
             val params = JSONObject(File(folder, "tx-params.json").readText())
             body.put("execution", JSONObject().put("outcome", "success").put("proofData", params.getJSONObject("proof_data")))
@@ -102,6 +103,7 @@ object NightPortUpload {
         NightPortOutcome.validate(expect)
         val body = JSONObject().put("kind", "execution-observation").put("bundleHash", bundleHash)
             .put("caseId", caseId).put("observation", observation)
+        if (File(folder, "measurement.json").isFile) body.put("measurement", JSONObject(File(folder, "measurement.json").readText()))
         File(folder, "execution-observation.json").writeText(body.toString(2))
         log("UPLOAD 실행 결과를 PC로 전송 중…")
         var accepted: JSONObject? = null
