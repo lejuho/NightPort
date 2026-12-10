@@ -1,3 +1,4 @@
+import {preflightRequest} from './device-preflight.mjs';
 import {evaluateAssertions} from './assertions.mjs';
 import { compareExecution, canonical } from './execution-comparison.mjs';
 import { runReference } from './reference.mjs';
@@ -90,6 +91,7 @@ export async function createSession({ manifestPath, executable, reportsDir, ttlM
       const route = req.url?.split('?')[0];
       if (!route?.startsWith(prefix + '/')) return send(res, 401, { error: 'unauthorized' });
       if (Date.now() >= expiresAt) return send(res, 410, { error: '세션 만료. 새 QR을 사용하세요.' });
+      if (req.method === 'POST' && route === prefix + '/preflight') {const r=await preflightRequest(req,bundle.index,bundle.hash,sessionDir);return send(res,r.code,r.body);}
       if (req.method === 'GET' && route === prefix + '/bundle') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(bundle.bytes); }
       if (req.method === 'GET' && route.startsWith(prefix + '/files/')) {
         let name; try { name = decodeURIComponent(route.slice((prefix + '/files/').length)); } catch { return send(res, 400, { error: '잘못된 파일 경로' }); }

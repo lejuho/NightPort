@@ -13,6 +13,12 @@ import java.security.MessageDigest
 
 object NightPortRunner {
     fun run(context: Context, folder: File, index: JSONObject, sessionBase: String, log: (String) -> Unit) {
+        try { NightPortPreflight.check(context, folder, index, sessionBase, log) }
+        catch (e: Exception) {
+            File(folder, "preflight-error.txt").writeText(e.stackTraceToString())
+            log("STOP before circuit execution: " + e.message)
+            return
+        }
         if (index.has("suite")) {
             NightPortSuite.run(context, folder, index, sessionBase, log)
         } else runOne(context, folder, index, sessionBase, File(folder, "files"), log)

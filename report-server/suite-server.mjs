@@ -1,3 +1,4 @@
+import {preflightRequest} from './device-preflight.mjs';
 import { createSession, snapshot, sha } from './server.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -52,6 +53,7 @@ export async function createSuiteSession({manifestPath,executable,reportsDir,ttl
       if(child&&sequential&&req.method==='POST'){const n=children.indexOf(child);if(children.slice(0,n).some(c=>c.getResult()?.status!=='PASS'))return send(res,409,{error:'SCENARIO_PREVIOUS_STEP_NOT_PASS'});}
       if(child){if(req.method==='POST'&&!clientRunId)return send(res,409,{error:'먼저 suite 실행을 시작하세요.'});return await child.handleRequest(req,res);}
       if(!route?.startsWith(prefix+'/'))return send(res,401,{error:'unauthorized'});
+      if(req.method==='POST'&&route===prefix+'/preflight'){const r=await preflightRequest(req,bundle.index,bundle.hash,sessionDir);return send(res,r.code,r.body);}
       if(req.method==='POST'&&route===prefix+'/start') {
         if(req.headers['content-type']?.split(';')[0]!=='application/json')return send(res,400,{error:'JSON required'});
         const chunks=[];let size=0;
