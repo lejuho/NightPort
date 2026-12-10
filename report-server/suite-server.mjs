@@ -22,6 +22,7 @@ export async function createSuiteSession({manifestPath,executable,reportsDir,ttl
         ledger:r?.executionComparison?.ledger?.actual??null,
         scenarioState:r?.executionComparison?.scenarioState?.actual??null,
         executionComparison:r?.executionComparison?.status??'NOT_CHECKED',
+        assertions:r?.assertions?.status??'NOT_REQUESTED',
         reason:r?.reason??r?.error??null,code:r?.observed?.errorCode??null,
         resultPath:path.relative(sessionDir,path.join(c.sessionDir,'result.json')).split(path.sep).join('/')};
     });

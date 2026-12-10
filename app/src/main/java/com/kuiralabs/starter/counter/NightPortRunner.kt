@@ -57,6 +57,13 @@ object NightPortRunner {
             log("BUNDLE $contractName / $circuitName / runner v6")
             val argumentExpressions = NightPortInputs.arguments(test)
             val witnessProviders = NightPortInputs.witnesses(test).toMutableMap()
+            require(!test.getJSONObject("witnesses").has(NightPortAssertions.CALLBACK)) { "Reserved assertion callback" }
+            val expectedValues = test.getJSONObject("expect")
+            val assertionCapture = if (expectedValues.has("result") || expectedValues.has("ledger")) NightPortAssertions(folder) else null
+            if (assertionCapture != null) {
+                require(index.has("executionComparison")) { "Assertions require PC execution comparison" }
+                witnessProviders[NightPortAssertions.CALLBACK] = assertionCapture.provider
+            }
             require(!test.getJSONObject("witnesses").has(NightPortCrypto.CALLBACK)) { "Reserved native callback name" }
             NightPortCrypto.ensureReady(context)
             log("PASS native hash self-test: 80 PC reference vectors")
@@ -106,7 +113,8 @@ object NightPortRunner {
             val bridgedJs = bridge + "\n" + hashBridge + "\n" + NightPortInputs.wrapTyped(rawJs,test)
             val scenarioBridge = if(index.optJSONObject("scenario")?.optString("mode")=="sequential-v2")
                 context.assets.open("nightport/scenario-v2.js").bufferedReader().use { it.readText() } else ""
-            val originalJs = scenario?.wrap(bridgedJs + "\n" + scenarioBridge,index) ?: bridgedJs
+            val scenarioJs = scenario?.wrap(bridgedJs + "\n" + scenarioBridge,index) ?: bridgedJs
+            val originalJs = assertionCapture?.wrap(context,scenarioJs,test) ?: scenarioJs
             val comparing = index.has("executionComparison")
             val js = if (comparing) "Date.now = () => " + env.getLong("blockTimeSecs") + " * 1000; Math.random = () => { throw Error('Nondeterministic randomness is unsupported'); };\n" + originalJs else originalJs
             require(js.contains("checkRuntimeVersion('0.16.0')")) {

@@ -24,6 +24,9 @@ object NightPortUpload {
             val params = JSONObject(File(folder, "tx-params.json").readText())
             body.put("execution", JSONObject().put("outcome", "success").put("proofData", params.getJSONObject("proof_data")))
         }
+        val expectedValues = index.getJSONArray("cases").getJSONObject(0).getJSONObject("expect")
+        val hasAssertions = expectedValues.has("result") || expectedValues.has("ledger")
+        if (hasAssertions) body.getJSONObject("execution").put("assertionObservations", JSONObject(File(folder,"assertion-observations.json").readText()))
         if(File(folder,"scenario-state.json").isFile)body.getJSONObject("execution").put("scenarioState",JSONObject(File(folder,"scenario-state.json").readText()))
         if(index.has("scenario"))body.getJSONObject("execution").put("ledger",JSONObject(File(folder,"scenario-ledger.json").readText()))
         log("UPLOAD 증명과 측정값을 PC로 전송 중…")
@@ -66,6 +69,10 @@ object NightPortUpload {
                         report.getString("contractName") == index.getJSONObject("contract").getString("name") &&
                         report.getString("circuitId") == index.getJSONArray("cases").getJSONObject(0).getString("circuit")) {
                         "PC 검증기 버전 또는 컨트랙트/회로가 일치하지 않습니다."
+                    }
+                    if (hasAssertions) {
+                        require(response.getJSONObject("assertions").getString("status") == "PASS") { "PC value assertions did not pass" }
+                        log("PASS expected return/ledger assertions: " + response.getJSONObject("assertions").getJSONArray("checks").length())
                     }
                     val controls = report.getJSONObject("negativeControls")
                     require(listOf("zeroProof", "changedProof", "changedAddress").all { controls.getString(it) == "REJECTED" })

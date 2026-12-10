@@ -1,3 +1,5 @@
+import {hasAssertions} from './assertions.mjs';
+import {splitCircuits} from './proof-circuits.mjs';
 import {compilerInfo,validateCompilerWitnesses} from './compiler-types.mjs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -10,7 +12,7 @@ export function asScript(source) {
   const imports = source.match(/^import[^\r\n]*;\r?$/gm) ?? [];
   if (imports.length !== 1 || !/^import \* as __compactRuntime from ['"]@midnight-ntwrk\/compact-runtime['"];\r?$/.test(imports[0]))
     throw new Error('지원하지 않는 compiler import 구조');
-  let js = source.replace(imports[0], '').replace(/^export (?=(?:class|function|const)\s)/gm, '');
+  let js = source.replace(imports[0], '').replace(/^export (?=(?:class|function|const|let|var)\s)/gm, '');
   if (/^\s*(?:import|export)\s/m.test(js) || !js.includes("checkRuntimeVersion('0.16.0')")) throw new Error('지원하지 않는 모듈/런타임 구조');
   new Script(js); // 구문만 검사하며 계약 코드를 여기서 실행하지 않습니다.
   return js;
@@ -20,7 +22,7 @@ export async function packCompiled(managed, output, name, entry, referenceFixtur
   const info = await compilerInfo(path.join(managed, 'compiler/contract-info.json'));
   if (info['compiler-version'] !== '0.31.0' || info['runtime-version'] !== '0.16.0') throw new Error('compactc 0.31.0 / runtime 0.16.0 필요');
   const selectedCase = testCase ?? { id: 'normal', circuit: entry, args: [], witnesses: {}, expect: { outcome: 'prove' } };
-  const entries = info.circuits ?? [];
+  const {circuits:entries} = splitCircuits(info);
   const selected = entries.filter(c => c.name === entry);
   if(entries.length < 1 || entries.length > 16 || entries.some(c => c.pure !== false || c.proof !== true) ||
      selected.length !== 1 || selected[0].arguments?.length !== selectedCase.args.length ||
@@ -34,6 +36,7 @@ export async function packCompiled(managed, output, name, entry, referenceFixtur
     contract: { name, js: 'contract/contract-script.js', circuits: entries.map(c => ({ name: c.name, prover: `keys/${c.name}.prover`, verifier: `keys/${c.name}.verifier`, zkir: `zkir/${c.name}.bzkir` })) },
     environment: { networkId: 'undeployed', contractAddress: '22'.repeat(32), coinPublicKeyHex: '00'.repeat(32), blockTimeSecs: Math.floor(Date.now()/1000), constructorArgs: [], initialPrivateState: '{}' },
     cases: [selectedCase] };
+  if(hasAssertions(selectedCase.expect))m.executionComparison={mode:'proof-data-v1'};
   validateManifest(m);
   const js = Buffer.from(asScript(await readFile(path.join(managed, 'contract/index.js'), 'utf8')));
   const artifacts = new Map([[m.contract.js, js]]);

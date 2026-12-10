@@ -1,3 +1,4 @@
+import {evaluateAssertions} from './assertions.mjs';
 import { compareExecution, canonical } from './execution-comparison.mjs';
 import { runReference } from './reference.mjs';
 import { normalizeObservation, evaluateObservation } from './rejection-policy.mjs';
@@ -79,8 +80,9 @@ export async function createSession({ manifestPath, executable, reportsDir, ttlM
     ensure(report.transactionSha256 === job.transactionSha256 && report.bundleIndexSha256 === bundle.hash && report.verifierKeySha256 === bundle.vkHash, '검증 결과와 세션 입력의 해시 불일치');
     ensure(['zeroProof', 'changedProof', 'changedAddress'].every(k => report.negativeControls?.[k] === 'REJECTED'), '변조 대조군 검증 미완료');
     const comparison = compareExecution(pcReference, body.execution);
-    job = { ...job, status: comparison.status === 'MISMATCH' ? 'FAIL' : 'PASS', verificationKind: 'native-proof-verification', independentlyVerified: true, report, executionComparison: comparison,
-      ...(comparison.status === 'MISMATCH' ? {error:'PC/폰 실행 결과 불일치'} : {}) };
+    const assertions = evaluateAssertions(bundle.index.cases[0].expect, pcReference, body.execution, comparison);
+    job = { ...job, status: comparison.status === 'MISMATCH' || assertions.status === 'FAIL' ? 'FAIL' : 'PASS', verificationKind: 'native-proof-verification', independentlyVerified: true, report, executionComparison: comparison, assertions,
+      ...(comparison.status === 'MISMATCH' ? {error:'PC/폰 실행 결과 불일치'} : assertions.status === 'FAIL' ? {error:'ASSERTION_FAILED: '+assertions.checks.filter(c=>c.status==='FAIL').map(c=>c.path).join(', ')} : {}) };
     log(`${job.status} ${job.caseId}: PC 독립 검증 ${report.verifyMs}ms / 변조 대조군 3개 거절`);
   }
   const handleRequest = async (req, res) => {

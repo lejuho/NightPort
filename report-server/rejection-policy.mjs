@@ -1,6 +1,8 @@
+import {validateAssertions} from './assertions.mjs';
 import {validateScenarioEvidence} from './scenario-v2.mjs';
 export function validateExpectation(e) {
   if (!e || e.proofDataFile) throw new Error('지원하지 않는 기대값');
+  validateAssertions(e);
   if (e.outcome === 'prove') return;
   if (e.outcome !== 'reject' || e.stage !== 'execute' || !/^NIGHTPORT_[A-Z0-9_]{1,80}$/.test(e.code ?? '')) throw new Error('reject는 execute 단계와 NIGHTPORT_ assertion 코드가 필요합니다.');
 }

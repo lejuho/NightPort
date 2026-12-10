@@ -1,3 +1,4 @@
+import {observeAssertions} from './assertions.mjs';
 import {executeScenarioV2} from './scenario-v2.mjs';
 import {applyWitness} from './witness-policy.mjs';
 import {readLedger,assertLedger} from './scenario.mjs';
@@ -76,7 +77,7 @@ export async function executeReference(fixture, runtime) {
       const r=await contract.impureCircuits[step.circuit](ctx,...step.args.map(decode));
       const after=readLedger(context.__ledger,r.context.currentQueryContext.state,m.scenario.fields);
       assertLedger(after,step.ledgerAfter);
-      steps.push({schema:1,outcome:'success',runtime:'0.16.0',proofData:normalizeProofData(r.proofData),ledger:{before,after}});
+      steps.push({schema:1,outcome:'success',runtime:'0.16.0',proofData:normalizeProofData(r.proofData),ledger:{before,after},...observeAssertions(step.expect,r,context.__ledger,r.context.currentQueryContext.state)});
       ctx=rt.createCircuitContext(e.contractAddress,e.coinPublicKeyHex,r.context.currentQueryContext.state,r.context.currentPrivateState);
     }
     return {schema:1,mode:'sequential-v1',steps};
@@ -88,7 +89,7 @@ export async function executeReference(fixture, runtime) {
     if(error.name==='CompactError'&&match)return {schema:1,outcome:'error',stage:'execute',errorCode:match[1],runtime:'0.16.0'};
     throw error;
   }
-  return {schema:1,outcome:'success',proofData:normalizeProofData(result.proofData),runtime:'0.16.0'};
+  return {schema:1,outcome:'success',proofData:normalizeProofData(result.proofData),runtime:'0.16.0',...observeAssertions(t.expect,result,context.__ledger,result.context.currentQueryContext.state)};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const [fixture,output]=process.argv.slice(2);

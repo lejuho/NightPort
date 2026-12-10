@@ -25,6 +25,7 @@ export function compareExecution(reference,actual) {
         ...(reference.scenarioState?{scenarioState:{expected:reference.scenarioState,actual:actual?.scenarioState},ledger:{expected:reference.ledger,actual:actual?.ledger}}:{}),referenceSha256:hash(reference)};
     }
     const wanted=proofData(reference.proofData),got=proofData(actual?.proofData);
+    if(reference.assertionObservations && canonical(reference.assertionObservations)!==canonical(actual?.assertionObservations))return {...base,status:'MISMATCH',differentFields:['assertionObservations']};
     const differences=fields.filter(k=>canonical(wanted[k])!==canonical(got[k]));
     if(reference.scenarioState&&canonical(reference.scenarioState)!==canonical(actual?.scenarioState))differences.push('scenarioState');
     if(reference.ledger&&canonical(reference.ledger)!==canonical(actual?.ledger))differences.push('ledger');

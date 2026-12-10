@@ -1,3 +1,4 @@
+import {observeAssertions} from './assertions.mjs';
 import {canonical} from './execution-comparison.mjs';
 import {readLedger,assertLedger} from './scenario.mjs';
 import {validateInputs} from './typed-inputs.mjs';
@@ -53,7 +54,7 @@ export async function executeScenarioV2({m,rt,contract,ledger,ctx,decode,normali
       if(step.expect.outcome!=='prove')throw Error('Expected rejection was not observed: '+step.id);
       const after=readLedger(ledger,r.context.currentQueryContext.state,s.fields),privateAfter=privateFields(r.context.currentPrivateState,s.privateFields);
       assertLedger(after,step.ledgerAfter);assertLedger(privateAfter,step.privateAfter);
-      steps.push({schema:1,runtime:'0.16.0',outcome:'success',proofData:normalizeProofData(r.proofData),ledger:{before,after},scenarioState:{private:{before:privateBefore,after:privateAfter},rollback:null}});
+      steps.push({schema:1,runtime:'0.16.0',outcome:'success',...observeAssertions(step.expect,r,ledger,r.context.currentQueryContext.state),proofData:normalizeProofData(r.proofData),ledger:{before,after},scenarioState:{private:{before:privateBefore,after:privateAfter},rollback:null}});
       ctx=rt.createCircuitContext(e.contractAddress,e.coinPublicKeyHex,r.context.currentQueryContext.state,r.context.currentPrivateState);
     }
   }

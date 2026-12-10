@@ -125,3 +125,20 @@ for (const match of [true,false]) test('valid proof with execution comparison '+
  assert.equal(result.independentlyVerified,true);assert.equal(result.status,match?'PASS':'FAIL');
  assert.equal(result.executionComparison.status,match?'MATCH':'MISMATCH');
 });
+
+for(const variant of ['pass','wrong-expectation','missing-device-observation'])test('value assertions through report API: '+variant,async t=>{
+ const reference={...compareFixture,assertionObservations:{result:{kind:'uint',value:'5'}}};
+ const expect={outcome:'prove',result:{kind:'uint',value:variant==='wrong-expectation'?'6':'5'}};
+ const h=await harness(t,'pass',60000,'counter','increment',expect,reference);
+ const execution=structuredClone(reference);
+ if(variant==='missing-device-observation')delete execution.assertionObservations;
+ const {runId}=await (await h.post({...h.body,execution})).json();await h.session.waitForWork();
+ const result=await (await h.fetch(h.base+'/runs/'+runId)).json();
+ assert.equal(result.independentlyVerified,true);
+ assert.equal(result.status,variant==='pass'?'PASS':'FAIL');
+ assert.equal(result.assertions.status,variant==='pass'?'PASS':'FAIL');
+ if(variant==='wrong-expectation'){
+  assert.equal(result.executionComparison.status,'MATCH');
+  assert.equal(result.error,'ASSERTION_FAILED: result');
+ }
+});
