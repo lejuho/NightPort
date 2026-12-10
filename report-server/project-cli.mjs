@@ -14,16 +14,16 @@ const json=async p=>JSON.parse((await fs.readFile(p,'utf8')).replace(/^\uFEFF/,'
 export function parseArgs(args) {
   const command=args.shift()??'help';
   if(['--help','-h','help'].includes(command))return {command:'help'};
-  const allowed={inspect:['managed'],init:['managed','tests','name','circuit'],pack:['managed','tests','out'],run:['managed','tests','out','manifest','usb','origin']}[command];
+  const allowed={doctor:['managed','tests','json'],inspect:['managed'],init:['managed','tests','name','circuit'],pack:['managed','tests','out'],run:['managed','tests','out','manifest','usb','origin']}[command];
   if(!allowed)throw Error('Unknown command: '+command);
   const out={command};
   for(let i=0;i<args.length;i++){
     const key=args[i].replace(/^--/,'');
     if(!args[i].startsWith('--')||!allowed.includes(key)||Object.hasOwn(out,key))throw Error('Unknown/duplicate option: '+args[i]);
-    if(key==='usb')out[key]=true;
+    if(key==='usb'||key==='json')out[key]=true;
     else {if(!args[i+1]||args[i+1].startsWith('--'))throw Error('Missing value: '+args[i]);out[key]=args[++i];}
   }
-  const required=command==='inspect'?['managed']:command==='init'?['managed','tests']:command==='run'&&out.manifest?[]:['managed','tests','out'];
+  const required=command==='doctor'?['managed','tests']:command==='inspect'?['managed']:command==='init'?['managed','tests']:command==='run'&&out.manifest?[]:['managed','tests','out'];
   for(const key of required)if(!out[key])throw Error('Required option: --'+key);
   if(out.manifest&&['managed','tests','out'].some(k=>out[k]))throw Error('--manifest cannot be combined with --managed, --tests or --out');
   if(out.usb&&out.origin)throw Error('--usb and --origin cannot be combined');
@@ -83,6 +83,7 @@ nightport ui [--plain]             Choose test, USB/wireless and APK action
 nightport help <command>           Command-specific help
 --lang en | --lang ko              English / 한국어 (or NIGHTPORT_LANG)
 
+nightport doctor --managed <compiled-directory> --tests <tests.json> [--json]
 nightport inspect --managed <compiled-directory>
 nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name]
 nightport pack --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory>
@@ -104,11 +105,13 @@ export async function main(args) {
   }
   if((args[0]==='help'&&args[1])||(args.length>1&&args.some(a=>a==='--help'||a==='-h'))) {
     const command=args[0]==='help'?args[1]:args[0];const {COMMAND_HELP}=await import('./terminal-ui.mjs');
+    if(command==='doctor'){const {DOCTOR_HELP}=await import('./doctor.mjs');console.log(DOCTOR_HELP);return;}
     if(!COMMAND_HELP[command])throw Error('Unknown help topic: '+command);
     console.log(helpText(command,COMMAND_HELP[command]));return;
   }
   const opt=parseArgs([...args]);
   if(opt.command==='help'){console.log(helpText('help',HELP));return;}
+  if(opt.command==='doctor'){const {doctor,formatDoctor}=await import('./doctor.mjs');const report=await doctor(opt,{inspectManaged,packProject});console.log(opt.json?JSON.stringify(report,null,2):formatDoctor(report,locale.language??'en'));process.exitCode=report.status==='BLOCKED'?1:0;return;}
   if(opt.command==='inspect'){console.log(JSON.stringify(await inspectManaged(opt.managed),null,2));return;}
   if(opt.command==='init'){console.log(JSON.stringify(await initTests(opt),null,2));return;}
   if(opt.command==='pack'){console.log(JSON.stringify(await packProject(opt),null,2));return;}
