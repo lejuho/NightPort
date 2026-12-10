@@ -74,14 +74,19 @@ export function historyError(session,error){
  const detail=code==='INCOMPLETE_REPORT'?'Required report file missing':code==='INVALID_REPORT'?'Report JSON is invalid':'Unable to read report';
  return {session,status:code,detail,error:error.message};
 }
+// Every readable session under a reports directory, newest first; unreadable ones are reported, not dropped.
+export async function history(root){
+ const runs=[],errors=[];for(const e of await fs.readdir(root,{withFileTypes:true}))if(e.isDirectory()&&/^[0-9a-f-]{36}$/.test(e.name)){
+  try{const run=await readSession(root,e.name);runs.push({...run,metadataStatus:metadataStatus(run.cases)});}catch(error){errors.push(historyError(e.name,error));}
+ }runs.sort((a,b)=>b.lastUpdated.localeCompare(a.lastUpdated));
+ return {runs,errors};
+}
 export async function performanceCli(args){
  const command=args.shift();const opt={};
  for(let i=0;i<args.length;i++){const k=args[i];if(!['--reports','--json',...(command==='compare'?['--baseline','--candidate']:[])].includes(k)||Object.hasOwn(opt,k))throw Error('Unknown/duplicate option: '+k);if(k==='--json')opt[k]=true;else{if(!args[i+1]||args[i+1].startsWith('--'))throw Error('Missing value: '+k);opt[k]=args[++i];}}
  const root=path.resolve(opt['--reports']??fileURLToPath(new URL('./reports/verified',import.meta.url)));
  if(command==='history'){
-  const runs=[],errors=[];for(const e of await fs.readdir(root,{withFileTypes:true}))if(e.isDirectory()&&/^[0-9a-f-]{36}$/.test(e.name)){
-   try{const run=await readSession(root,e.name);runs.push({...run,metadataStatus:metadataStatus(run.cases)});}catch(error){errors.push(historyError(e.name,error));}
-  }runs.sort((a,b)=>b.lastUpdated.localeCompare(a.lastUpdated));
+  const {runs,errors}=await history(root);
   if(opt['--json'])console.log(JSON.stringify({runs,errors},null,2));else{console.table(runs.map(s=>({session:s.session,contract:s.contract,status:s.status,bundle:s.bundleFingerprint.slice(0,12),samples:s.cases.filter(c=>c.sampleEligible).length,metadata:s.metadataStatus,updated:s.lastUpdated})));if(errors.length){console.table(errors.map(({session,status,detail})=>({session,status,detail})));console.log('Full error details: nightport history --json');}}
  }else{
   if(!opt['--baseline']||!opt['--candidate'])throw Error(PERFORMANCE_HELP);

@@ -62,3 +62,62 @@ test('full-screen frame keeps every row the same width and inside the terminal',
  assert.deepEqual(wrap('aa bb cccccc',5),['aa bb','ccccc','c']);
  assert.ok(wrap('한글 문장을 좁은 폭으로 나눕니다',10).every(l=>textColumns(l)<=10));
 });
+test('environment lines keep passes short and failures actionable',async()=>{
+ const {environmentLines}=await import('./terminal-ui.mjs');
+ const {environmentDoctor}=await import('./environment-doctor.mjs');
+ const r=await environmentDoctor({transport:'ngrok',compile:false},{platform:'linux',node:'22.23.5',probe:()=>false,checkFile:async()=>{}});
+ const ko=environmentLines(r.checks,'ko');
+ assert.deepEqual(ko.slice(0,2),['✓ node','✓ execution-shell']);
+ assert.ok(ko.some(l=>l.startsWith('– compact: ')));
+ assert.ok(ko.some(l=>l.startsWith('! ngrok: ')&&l.includes('PATH에 등록하세요')));
+ assert.ok(environmentLines(r.checks,'en',true).some(l=>l.startsWith('FAIL ngrok: ngrok must be on PATH')));
+ assert.ok(environmentLines(r.checks,'en',true).includes('PASS node'));
+});
+test('a long message never pushes the choices out of the panel',async()=>{
+ const {frame}=await import('./terminal-screen.mjs');
+ const strip=s=>s.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g,'');
+ const state={summary:[],stage:0,title:'History',body:Array.from({length:40},(_,i)=>'line '+i),items:[['First',''],['Back','']],selected:1,input:null,hint:'',status:'',tagline:'',stages:['a','b','c','d'],labels:{progress:'Progress',selected:'Selected'}};
+ for(const [columns,rows] of [[80,22],[100,30]]){
+  const lines=frame(state,columns,rows).map(strip);
+  assert.ok(lines.some(l=>l.includes('› Back')),`${columns}x${rows}`);assert.ok(lines.some(l=>l.includes('  First')));
+  assert.ok(lines.some(l=>l.includes('line 0')));assert.ok(lines.some(l=>l.includes('…')));assert.ok(!lines.some(l=>l.includes('line 39')));
+ }
+});
+test('history view: list rows, case lines and comparison text',async()=>{
+ const {historyItem,sessionLines,compareLines,browseHistory}=await import('./terminal-history.mjs');
+ const run={session:'11111111-1111-1111-1111-111111111111',contract:'demo',status:'PASS',lastUpdated:'2026-12-10T10:00:00.000Z',
+  cases:[{caseId:'post',status:'PASS',executeMs:48,proveMs:1352},{caseId:'rejected',status:'PASS',executeMs:null,proveMs:null},{caseId:'late',status:'NOT_RUN',executeMs:null,proveMs:null}]};
+ assert.match(historyItem(run)[0],/^✓ \d\d-\d\d \d\d:\d\d  demo$/);assert.equal(historyItem(run)[1],'3 cases');
+ assert.match(historyItem({...run,status:'FAIL'},true)[0],/^FAIL /);
+ const lines=sessionLines(run);
+ assert.ok(lines.includes('✓ post  execute 48 ms · prove 1352 ms'));assert.ok(lines.includes('✓ rejected'));assert.ok(lines.includes('– late  NOT_RUN'));
+ const stat=v=>({n:1,min:v,median:v,p95:v,max:v});
+ const compared=compareLines({mode:'SAME_BUNDLE_REPEAT',cases:[{caseId:'post',
+  proveMs:{baseline:stat(2000),candidate:stat(1500),medianDeltaMs:-500,medianDeltaPercent:-25},
+  executeMs:{baseline:stat(0),candidate:stat(5),medianDeltaMs:5,medianDeltaPercent:null}}]},run,{...run,lastUpdated:'2026-12-10T11:00:00.000Z'});
+ assert.equal(compared[0],'Same bundle, run twice');assert.ok(compared.includes('post  prove 2000 → 1500 ms (-25.0%) · execute 0 → 5 ms'));
+ assert.ok(compared.some(l=>l.includes('not a regression verdict')));
+ // An empty or missing reports directory is a normal first-run state, not an error.
+ const seen=[];await browseHistory({plain:false,busy:()=>()=>{},report:async(title,body,items)=>{seen.push([title,body,items]);return 0;}},'/nonexistent/nightport-reports');
+ assert.equal(seen.length,1);assert.match(seen[0][1][0],/No runs recorded yet/);
+});
+test('my-contract flow: retry a bad folder, draft, blocked check, then ready with a new bundle path',async()=>{
+ const {prepareContract,inspectionLines,doctorLines}=await import('./terminal-project.mjs');
+ const info={compiler:'0.31.0',runtime:'0.16.0',circuits:[{name:'advance'}],witnesses:[]};
+ assert.deepEqual(inspectionLines(info),['Compact 0.31.0 · runtime 0.16.0','Proof circuits  advance','Witnesses  none']);
+ assert.deepEqual(doctorLines({checks:[{id:'a',status:'PASS',detail:'x'},{id:'case-0',status:'FAIL',detail:'Unknown circuit: z'},{id:'b',status:'PASS',detail:'y'}]}),['! case-0: Unknown circuit: z','✓ Checks passed: 2']);
+ const answers=['/bad','/good','/work/tests.json'],screens=[],calls=[];let doctors=0;
+ const picks=[0,0,0,0]; // enter another folder, create a draft, check again, continue
+ const ui={plain:false,busy:()=>()=>{},ask:async()=>answers.shift(),report:async(title,lines,items)=>{screens.push({lines,items:items.map(i=>i[0])});return picks.shift();}};
+ const api={inspectManaged:async p=>{if(p==='/bad')throw Error('Unsupported artifact: x');return info;},
+  initTests:async o=>{calls.push(o);return {tests:o.tests,cases:1,needsEditing:true};},
+  doctor:async()=>({status:doctors++?'READY_FOR_DEVICE_TEST':'BLOCKED',checks:[{id:'case-0',status:doctors>1?'PASS':'FAIL',detail:'Unsupported argument kind'}]})};
+ const result=await prepareContract(ui,api);
+ assert.equal(result.managed,'/good');assert.equal(result.tests,'/work/tests.json');assert.match(result.out,/^\/work\/nightport-bundle-\d{8}-\d{6}$/);
+ assert.deepEqual(calls,[{managed:'/good',tests:'/work/tests.json'}]);
+ assert.ok(screens[0].lines[0].startsWith('! Unsupported artifact'));
+ assert.deepEqual(screens[2].items,['Check again','Back']);assert.ok(screens[2].lines.some(l=>l.includes('replace every TODO')));
+ assert.deepEqual(screens[3].items,['Continue','Check again']);assert.ok(screens[3].lines.some(l=>l.includes('Static check only')));
+ // Esc on the first question leaves the flow.
+ await assert.rejects(prepareContract({...ui,ask:async()=>{throw Error('BACK');}},api),/BACK/);
+});

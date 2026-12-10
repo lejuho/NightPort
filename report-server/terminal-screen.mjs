@@ -77,7 +77,7 @@ export function frame(state,columns=80,rows=24){
  const picked=state.summary.map(([label,value])=>[[S.success,'✓ '],[S.muted,label+'  '],['',value]]);
 
  const right=[[]];
- for(const text of state.body)for(const l of wrap(text,RW-4))right.push([[text.startsWith('!')?S.danger:'',l]]);
+ for(const text of state.body)for(const l of wrap(text,RW-4))right.push([[text.startsWith('!')?S.danger:text.startsWith('✓')?S.success:'',l]]);
  if(state.body.length)right.push([]);
  if(state.input){
   right.push([[S.muted,state.input.label]]);
@@ -91,9 +91,16 @@ export function frame(state,columns=80,rows=24){
    right.push(i===state.selected?[[S.accent+BOLD,'› '+padded],[S.muted,detail?'   '+detail:'']]:[['','  '+padded],[S.muted,detail?'   '+detail:'']]);
   });
  }
+ // The question must stay reachable: when the message is too long for the panel, the message is cut, not the choices.
+ const fit=height=>{
+  const question=state.input?2:state.items.length,room=height-3-question;
+  const message=right.length-question;
+  if(message>room&&room>=2)right.splice(room-1,message-(room-1),[[S.muted,'…']]);
+ };
 
  const available=Math.max(6,rows-lines.length-1);
  const height=Math.min(available,Math.max(14,left.length+1+Math.max(1,picked.length)+2,right.length+3));
+ fit(height);
  for(let i=0;i<height;i++){
   let l,r;
   if(i===0){l=top(LW,state.labels.progress);r=top(RW,state.title);}
@@ -158,6 +165,8 @@ export function createScreen({out=process.stdout,inp=process.stdin}={}){
     else if(str&&!k.ctrl&&!k.meta&&[...str].every(c=>c>=' '&&c!=='\x7f'))field.value+=str;
    });
   },
+  // Shows a message with no question, for work that blocks until it finishes.
+  show(title,body){Object.assign(state,{title,body,items:[],input:null,hint:''});start();render();},
   kept(label,value){state.summary.push([label,value]);render();return 1;},
   erase(count){while(count-->0)state.summary.pop();},
   summary:()=>state.summary.map(([label,value])=>[t(label),value]),
