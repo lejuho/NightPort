@@ -18,7 +18,7 @@ export function asScript(source) {
   return js;
 }
 
-export async function packCompiled(managed, output, name, entry, referenceFixture, testCase = null) {
+export async function packCompiled(managed, output, name, entry, referenceFixture, testCase = null, witnessModule = null) {
   const info = await compilerInfo(path.join(managed, 'compiler/contract-info.json'));
   if (info['compiler-version'] !== '0.31.0' || info['runtime-version'] !== '0.16.0') throw new Error('compactc 0.31.0 / runtime 0.16.0 필요');
   const selectedCase = testCase ?? { id: 'normal', circuit: entry, args: [], witnesses: {}, expect: { outcome: 'prove' } };
@@ -31,14 +31,16 @@ export async function packCompiled(managed, output, name, entry, referenceFixtur
   validateCompilerWitnesses(info,selectedCase);
   const names = (info.witnesses ?? []).map(w => w.name).sort();
   if (JSON.stringify(names) !== JSON.stringify(Object.keys(selectedCase.witnesses).sort())) throw new Error('컴파일 메타데이터와 witness 이름 불일치');
-  if ((info.witnesses ?? []).some(w => w.arguments?.length !== 0)) throw new Error('인자 없는 정적 witness만 지원합니다.');
+  if ((info.witnesses ?? []).some(w => w.arguments?.length !== 0 && selectedCase.witnesses[w.name]?.kind !== 'module')) throw new Error('인자 없는 정적 witness만 지원합니다.');
+  if(Object.values(selectedCase.witnesses).some(w=>w.kind==='module')&&!witnessModule)throw Error('Module witness requires a packaged witnessModule');
   const m = { schema: 2, compatibility: { compactc: '0.31.0', compactRuntime: '0.16.0', kuira: '0.1.0-alpha05' },
     contract: { name, js: 'contract/contract-script.js', circuits: entries.map(c => ({ name: c.name, prover: `keys/${c.name}.prover`, verifier: `keys/${c.name}.verifier`, zkir: `zkir/${c.name}.bzkir` })) },
     environment: { networkId: 'undeployed', contractAddress: '22'.repeat(32), coinPublicKeyHex: '00'.repeat(32), blockTimeSecs: Math.floor(Date.now()/1000), constructorArgs: [], initialPrivateState: '{}' },
     cases: [selectedCase] };
   if(hasAssertions(selectedCase.expect))m.executionComparison={mode:'proof-data-v1'};
+  if(witnessModule){m.witnessModule={format:'portable-js-v1',sha256:witnessModule.sha256};m.executionComparison={mode:'proof-data-v1'};}
   validateManifest(m);
-  const js = Buffer.from(asScript(await readFile(path.join(managed, 'contract/index.js'), 'utf8')));
+  const js = Buffer.from(asScript(await readFile(path.join(managed, 'contract/index.js'), 'utf8')) + (witnessModule?.program??''));
   const artifacts = new Map([[m.contract.js, js]]);
   for (const p of m.contract.circuits.flatMap(c => [c.prover,c.verifier,c.zkir])) artifacts.set(p, await readFile(path.join(managed, p)));
   const vk = artifacts.get(m.contract.circuits.find(c => c.name === entry).verifier);

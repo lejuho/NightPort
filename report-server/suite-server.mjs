@@ -33,7 +33,7 @@ export async function createSuiteSession({manifestPath,executable,reportsDir,ttl
       independentlyVerifiedProofs:cases.filter(c=>c.independentlyVerified).length,executionMatches:cases.filter(c=>c.executionComparison==='MATCH').length,cases};
   };
   const persist=()=>{writing=writing.catch(()=>{}).then(()=>writeFile(path.join(sessionDir,'summary.json'),JSON.stringify(summary(),null,2)));return writing;};
-  const m={...(bundle.index.scenario?{scenario:bundle.index.scenario}:{}),schema:bundle.index.schema,compatibility:bundle.index.compatibility,contract:bundle.index.contract,environment:bundle.index.environment,...(bundle.index.executionComparison?{executionComparison:bundle.index.executionComparison}:{})};
+  const m={...(bundle.index.witnessModule?{witnessModule:bundle.index.witnessModule}:{}),...(bundle.index.scenario?{scenario:bundle.index.scenario}:{}),schema:bundle.index.schema,compatibility:bundle.index.compatibility,contract:bundle.index.contract,environment:bundle.index.environment,...(bundle.index.executionComparison?{executionComparison:bundle.index.executionComparison}:{})};
   for(let i=0;i<bundle.index.cases.length;i++) {
     const file=path.join(bundle.fixture,`case-${i}.json`);
     await writeFile(file,JSON.stringify({...m,cases:[bundle.index.cases[i]]}));

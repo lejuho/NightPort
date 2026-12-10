@@ -1,3 +1,4 @@
+import {loadWitnessModule} from './witness-module.mjs';
 import {compilerInfo,validateCompilerWitnesses} from './compiler-types.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -9,10 +10,11 @@ const readJson = async p => JSON.parse((await fs.readFile(p,'utf8')).replace(/^\
 export async function prepareBundle(managed, configFile, output) {
   managed=await fs.realpath(managed); output=path.resolve(output);
   const c=await readJson(configFile);
-  if(c.schema!==1 || Object.keys(c).some(k=>!['schema','name','circuit','cases','blockTimeSecs','scenario'].includes(k))) throw Error('테스트 설정 schema/필드가 올바르지 않습니다.');
+  if(c.schema!==1 || Object.keys(c).some(k=>!['schema','name','circuit','cases','blockTimeSecs','scenario','witnessModule'].includes(k))) throw Error('테스트 설정 schema/필드가 올바르지 않습니다.');
   if(!Array.isArray(c.cases)||c.cases.length<1||c.cases.length>16)throw Error('cases는 1~16개입니다.');
   const info=await compilerInfo(path.join(managed,'compiler/contract-info.json'));
   for(const test of c.cases)validateCompilerWitnesses(info,test);
+  const witnessModule=await loadWitnessModule(c,configFile);
   // Reserve a new directory. Never merge with or overwrite an existing bundle.
   await fs.mkdir(path.dirname(output),{recursive:true});
   await fs.mkdir(output);
@@ -22,7 +24,7 @@ export async function prepareBundle(managed, configFile, output) {
     for(let i=0;i<c.cases.length;i++) {
       const target=path.join(stage,String(i));
       if(c.circuit !== undefined && c.circuit !== c.cases[i].circuit)throw Error('config.circuit and case circuit disagree; omit config.circuit for a multi-circuit suite');
-      await packCompiled(managed,target,c.name,c.cases[i].circuit,null,(({ledgerAfter,privateAfter,...rest})=>rest)(c.cases[i]));
+      await packCompiled(managed,target,c.name,c.cases[i].circuit,null,(({ledgerAfter,privateAfter,...rest})=>rest)(c.cases[i]),witnessModule);
       const m=await readJson(path.join(target,'manifest.json'));
       if(!manifest)manifest=m;
     }

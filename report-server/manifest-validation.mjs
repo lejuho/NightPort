@@ -24,6 +24,7 @@ export function validateManifest(m) {
   requireValue(t.circuit === c.name && typeof t.id === 'string' && t.id.length > 0 && t.id.length <= 128, '케이스/회로 불일치');
   validateInputs(t);
   validateExpectation(t.expect);
+  if(Object.values(t.witnesses).some(w=>w.kind==='module'))requireValue(m.witnessModule?.format==='portable-js-v1' && /^[0-9a-f]{64}$/.test(m.witnessModule.sha256??'') && m.executionComparison?.mode==='proof-data-v1','Module witness requires packaged module metadata and PC comparison');
   requireValue(!hasAssertions(t.expect) || m.executionComparison?.mode === 'proof-data-v1', 'Value assertions require executionComparison proof-data-v1');
   requireValue(!t.afterReject, 'afterReject 자동 연속 실행은 아직 지원하지 않습니다.');
   }

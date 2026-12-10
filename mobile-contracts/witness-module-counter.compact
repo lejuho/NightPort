@@ -1,0 +1,11 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+export ledger calls: Counter;
+witness nextCounter(delta: Uint<8>): Uint<8>;
+
+export circuit advance(delta: Uint<8>, expected: Uint<8>): [] {
+    const actual = nextCounter(delta);
+    assert(actual == expected, "NIGHTPORT_MODULE_COUNTER");
+    calls.increment(1);
+}

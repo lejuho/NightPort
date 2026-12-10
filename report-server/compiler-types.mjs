@@ -12,7 +12,7 @@ export function typeShape(t,depth=0){
   case 'Field':return {kind:'field',value:'TODO'};
   case 'Boolean':return {kind:'boolean',value:'TODO'};
   case 'Bytes':if(!Number.isInteger(t.length)||t.length<0||t.length>4096)throw Error('Bytes length exceeds runner support');return {kind:'bytes',bytes:t.length,hex:'TODO'};
-  case 'Opaque':if(t.name!=='string')throw Error('Unsupported opaque compiler type: '+t.name);return {kind:'string',value:'TODO'};
+  case 'Opaque':if((t.tsType??t.name)!=='string'||(t.tsType!==undefined&&t.name!==undefined&&t.tsType!==t.name))throw Error('Unsupported opaque compiler type: '+(t.tsType??t.name));return {kind:'string',value:'TODO'};
   case 'Vector':if(!Number.isInteger(t.length)||t.length<0||t.length>64)throw Error('Vector length exceeds runner support');return {kind:'array',length:t.length,item:typeShape(t.type,depth+1)};
   case 'Tuple':if(!Array.isArray(t.types)||t.types.length>64)throw Error('Unsupported tuple');return {kind:'array',items:t.types.map(x=>typeShape(x,depth+1))};
   case 'Struct':{
@@ -36,9 +36,10 @@ function match(shape,v,label){
  }
 }
 export function witnessSupport(w){
- if(!safe(w.name)||!Array.isArray(w.arguments)||w.arguments.length!==0)throw Error('Only safe, no-argument witnesses are supported: '+w.name);
+ if(!safe(w.name)||w.name.startsWith('__nightport_')||!Array.isArray(w.arguments)||w.arguments.length>16)throw Error('Unsupported witness name or argument count: '+w.name);
+ const argumentsShape=w.arguments.map(a=>typeShape(a.type));
  const shape=typeShape(w['result type']);
- return {name:w.name,kinds:shape.kind==='uint64'&&shape.max==='255'?['typed','uint8','counter-uint8']:['typed'],valueShape:shape};
+ return {name:w.name,kinds:w.arguments.length?['module']:shape.kind==='uint64'&&shape.max==='255'?['typed','uint8','counter-uint8','module']:['typed','module'],valueShape:shape,argumentsShape};
 }
 export function validateCompilerWitnesses(info,test){
  const ws=info.witnesses??[];

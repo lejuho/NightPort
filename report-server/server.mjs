@@ -33,7 +33,7 @@ export async function snapshot(manifestPath, destination) {
     const target = path.join(destination, name); await mkdir(path.dirname(target), { recursive: true }); await writeFile(target, bytes);
   }
   await writeFile(path.join(destination, 'manifest.json'), JSON.stringify(m));
-  const index = { ...(m.scenario?{scenario:m.scenario}:{}), protocol, schema: 2, compatibility: m.compatibility, contract: m.contract, environment: m.environment, cases: m.cases, ...(m.executionComparison ? {executionComparison:m.executionComparison} : {}), files };
+  const index = { ...(m.witnessModule?{witnessModule:m.witnessModule}:{}), ...(m.scenario?{scenario:m.scenario}:{}), protocol, schema: 2, compatibility: m.compatibility, contract: m.contract, environment: m.environment, cases: m.cases, ...(m.executionComparison ? {executionComparison:m.executionComparison} : {}), files };
   const bytes = Buffer.from(JSON.stringify(index));
   return { index, bytes, hash: sha(bytes), contents, fixture: destination, vkHash: files.find(f => f.path === c.verifier).sha256 };
 }

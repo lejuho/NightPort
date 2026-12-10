@@ -11,7 +11,7 @@ const witness={name:'path',arguments:[],'result type':struct};
 const value={kind:'struct',fields:{leaf:{kind:'bytes',hex:'0001feff'},flags:{kind:'array',items:[{kind:'boolean',value:true},{kind:'boolean',value:false}]}}};
 test('typed struct/vector/bytes witnesses share runner validation',()=>{
  const info={witnesses:[witness]},t={args:[],witnesses:{path:{kind:'typed',value}}};validateCompilerWitnesses(info,t);
- assert.deepEqual(witnessSupport(witness).kinds,['typed']);
+ assert.deepEqual(witnessSupport(witness).kinds,['typed','module']);
  for(const mutate of [t=>t.witnesses.path.value.fields.leaf.hex='00',t=>t.witnesses.path.value.fields.flags.items.pop(),t=>t.witnesses.path.value.fields.extra={kind:'boolean',value:true},t=>t.witnesses.path={kind:'counter-uint8',field:'n'}]){const bad=structuredClone(t);mutate(bad);assert.throws(()=>validateCompilerWitnesses(info,bad));}
 });
 test('unsupported callbacks, arbitrary types and unsafe field names fail closed',()=>{

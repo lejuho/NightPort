@@ -2,7 +2,9 @@ import {argumentExpressions} from './typed-inputs.mjs';
 const safe=s=>typeof s==='string'&&/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(s)&&!['__proto__','constructor','prototype','__nightport_capture'].includes(s);
 export function validateWitness(w) {
   if(!w||typeof w!=='object'||Array.isArray(w))throw Error('Invalid witness spec');
-  if(w.kind==='typed'){
+  if(w.kind==='module'){
+    if(Object.keys(w).sort().join(',')!=='export,kind'||!safe(w.export)||w.export.startsWith('__nightport_'))throw Error('Invalid module witness export');
+  } else if(w.kind==='typed'){
     if(Object.keys(w).sort().join(',')!=='kind,value')throw Error('Invalid typed witness fields');
     argumentExpressions({args:[w.value],witnesses:{}});
   } else if(w.kind==='uint8'){
@@ -13,6 +15,7 @@ export function validateWitness(w) {
 }
 export function applyWitness(w,state) {
   validateWitness(w);
+  if(w.kind==='module')throw Error('Module witnesses require the portable JS dispatcher');
   if(w.kind==='typed')return [state,decodeTyped(w.value)];
   if(w.kind==='uint8')return [state,BigInt(w.value)];
   if(!state||typeof state!=='object'||Array.isArray(state))throw Error('Counter requires object private state');

@@ -62,7 +62,12 @@ export async function executeReference(fixture, runtime) {
   const context=vm.createContext({__compactRuntime:rt,Uint8Array,ArrayBuffer});
   new vm.Script(`Date.now=()=>${e.blockTimeSecs}*1000; Math.random=()=>{throw Error('Nondeterministic randomness is unsupported')};\n${source}\n;globalThis.__contract=Contract;globalThis.__ledger=ledger;`).runInContext(context,{timeout:10000});
   let active=t, lastPrivate;
-  const witnesses=Object.fromEntries(Object.entries(t.witnesses).map(([name,spec])=>[name,ctx=>{const r=applyWitness(active.witnesses[name],ctx.privateState);lastPrivate=r[0];return r;}]));
+  const witnesses=Object.fromEntries(Object.entries(t.witnesses).map(([name])=>[name,(ctx,...args)=>{
+    const spec=active.witnesses[name];
+    if(spec.kind==='module'&&typeof context.__nightportInvokeModuleWitness!=='function')throw Error('Pack the witness module with the current CLI first');
+    const r=spec.kind==='module'?context.__nightportInvokeModuleWitness(spec.export,ctx,args):applyWitness(spec,ctx.privateState);
+    lastPrivate=r[0];return r;
+  }]));
   const contract=new context.__contract(witnesses);
   // Public API constructs the native runtime's coin-key representation.
   const init=await contract.initialState(runtime.createConstructorContext({},e.coinPublicKeyHex));

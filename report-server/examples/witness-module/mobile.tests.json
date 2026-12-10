@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "name": "witness-module-counter",
+  "witnessModule": "./counter.mjs",
+  "scenario": {
+    "mode": "sequential-v2",
+    "fields": [
+      "calls"
+    ],
+    "privateFields": [
+      "privateCounter"
+    ]
+  },
+  "cases": [
+    {
+      "id": "one",
+      "circuit": "advance",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "1"
+        },
+        {
+          "kind": "uint64",
+          "value": "1"
+        }
+      ],
+      "witnesses": {
+        "nextCounter": {
+          "kind": "module",
+          "export": "nextCounter"
+        }
+      },
+      "expect": {
+        "outcome": "prove",
+        "result": {
+          "kind": "array",
+          "items": []
+        },
+        "ledger": {
+          "calls": {
+            "kind": "uint",
+            "value": "1"
+          }
+        }
+      },
+      "ledgerAfter": {
+        "calls": "1"
+      },
+      "privateAfter": {
+        "privateCounter": "1"
+      }
+    },
+    {
+      "id": "six",
+      "circuit": "advance",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "5"
+        },
+        {
+          "kind": "uint64",
+          "value": "6"
+        }
+      ],
+      "witnesses": {
+        "nextCounter": {
+          "kind": "module",
+          "export": "nextCounter"
+        }
+      },
+      "expect": {
+        "outcome": "prove",
+        "result": {
+          "kind": "array",
+          "items": []
+        },
+        "ledger": {
+          "calls": {
+            "kind": "uint",
+            "value": "2"
+          }
+        }
+      },
+      "ledgerAfter": {
+        "calls": "2"
+      },
+      "privateAfter": {
+        "privateCounter": "6"
+      }
+    },
+    {
+      "id": "rejected",
+      "circuit": "advance",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "1"
+        },
+        {
+          "kind": "uint64",
+          "value": "99"
+        }
+      ],
+      "witnesses": {
+        "nextCounter": {
+          "kind": "module",
+          "export": "nextCounter"
+        }
+      },
+      "expect": {
+        "outcome": "reject",
+        "stage": "execute",
+        "code": "NIGHTPORT_MODULE_COUNTER"
+      },
+      "ledgerAfter": {
+        "calls": "2"
+      },
+      "privateAfter": {
+        "privateCounter": "6"
+      }
+    },
+    {
+      "id": "after",
+      "circuit": "advance",
+      "args": [
+        {
+          "kind": "uint64",
+          "value": "2"
+        },
+        {
+          "kind": "uint64",
+          "value": "8"
+        }
+      ],
+      "witnesses": {
+        "nextCounter": {
+          "kind": "module",
+          "export": "nextCounter"
+        }
+      },
+      "expect": {
+        "outcome": "prove",
+        "result": {
+          "kind": "array",
+          "items": []
+        },
+        "ledger": {
+          "calls": {
+            "kind": "uint",
+            "value": "3"
+          }
+        }
+      },
+      "ledgerAfter": {
+        "calls": "3"
+      },
+      "privateAfter": {
+        "privateCounter": "8"
+      }
+    }
+  ]
+}

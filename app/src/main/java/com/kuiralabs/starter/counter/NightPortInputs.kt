@@ -19,13 +19,21 @@ object NightPortInputs {
         require(spec.length()==2 && spec.has("value"))
         return NightPortArguments.arguments(JSONObject().put("args",org.json.JSONArray().put(spec.getJSONObject("value")))).single()
     }
+    private fun validateModule(spec: JSONObject) {
+        require(spec.length()==2 && spec.getString("kind")=="module") { "Invalid module witness" }
+        val name=spec.getString("export")
+        require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(name) && name !in listOf("__proto__","constructor","prototype") && !name.startsWith("__nightport_")) { "Invalid module export" }
+    }
     fun wrapTyped(source: String, test: JSONObject): String {
         val specs=test.getJSONObject("witnesses")
         require(specs.length()<=16)
         val entries=specs.keys().asSequence().toList().sorted().mapNotNull { name ->
             require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(name) && name !in listOf("__proto__","prototype","constructor","__nightport_capture","__nightport_crypto"))
             val spec=specs.getJSONObject(name)
-            if(spec.getString("kind")!="typed") null else
+            if(spec.getString("kind")=="module") {
+                validateModule(spec)
+                JSONObject.quote(name)+":function(ctx,...args){return globalThis.__nightportInvokeModuleWitness("+JSONObject.quote(spec.getString("export"))+",ctx,args); }"
+            } else if(spec.getString("kind")!="typed") null else
                 JSONObject.quote(name)+":function(ctx){return [ctx.privateState,"+typedExpression(spec)+"]; }"
         }
         if(entries.isEmpty())return source
@@ -41,6 +49,11 @@ object NightPortInputs {
             val name = names.next()
             require(Regex("[A-Za-z_][A-Za-z0-9_]{0,63}").matches(name) && name !in listOf("__proto__", "constructor", "prototype"))
             val spec = source.getJSONObject(name)
+            if(spec.getString("kind")=="module") {
+                require(!name.startsWith("__nightport_")) { "Reserved witness name" }
+                validateModule(spec)
+                continue
+            }
             if(spec.getString("kind")=="typed") {
                 typedExpression(spec) // validate, then supply inside QuickJS
                 continue
