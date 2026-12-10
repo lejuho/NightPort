@@ -41,7 +41,7 @@ export const COMMAND_HELP={
  inspect:'nightport inspect --managed <compiled-directory>\nInspect the supported compiler metadata and artifact files. No execution.',
  init:'nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name] [--witness-module <new-witnesses.mjs>]\nCreate a test draft and optionally a witness adapter. Replace TODO values and implement generated bodies before packing. Existing files are never overwritten.',
  pack:'nightport pack --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory>\nPackage artifacts and test settings. This does not generate or verify proofs.',
- run:'nightport run --manifest <bundle/manifest.json> [--usb | --origin https://host]\nnightport run --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory> [--usb | --origin https://host]\nRun in Linux/WSL. Default: ngrok. For guided USB setup use nightport ui.\nDirect --usb runs the local server; configure adb reverse tcp:8787 tcp:8787 separately.',
+ run:'nightport run --manifest <bundle/manifest.json> [--usb | --origin https://host]\nnightport run --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory> [--usb | --origin https://host]\nRun in Linux/WSL. Default: ngrok. For guided USB setup use nightport ui.\nUSB automatically discovers ADB, selects one authorized device and confirms port forwarding. Use --serial for multiple devices.',
  ui:UI_HELP
 };
 export function originValue(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('Enter an HTTPS origin only, for example https://example.ngrok-free.dev');return u.origin;}
@@ -218,15 +218,8 @@ export async function launchUi(args=[]){
       options.transport=id;delete options.origin;
       if(id==='origin')return 0;
       if(id!=='usb')return kept('Connection',t(label));
-      // Check the phone now, while the choice can still be changed, instead of failing after Start.
-      for(;;){
-        const devices=listDevices(adb);
-        if(devices===null&&windowsProject)return kept('Connection',t(label));
-        if(devices?.length===1)return kept('Connection',t(label)+' · '+devices[0]);
-        const problem=devices===null?'! adb was not found. Install Android platform-tools or choose another connection.':devices.length?'! More than one Android device is connected. Leave one connected.':'! No authorized Android device found. Connect the phone and allow USB debugging.';
-        if(await pick(problem,[['Check again',''],['Change connection','']])===1)break;
-      }
-    }}},
+              return kept('Connection',t(label));
+}}},
   {when:()=>options.transport==='origin',run:async()=>{
     options.origin=originValue(await ask('HTTPS origin'));
     return kept('Connection',t('Existing HTTPS tunnel')+' · '+options.origin);}},
@@ -264,11 +257,6 @@ export async function launchUi(args=[]){
  // The alternate screen is gone now; leave the answers in the normal scrollback.
  if(screen)for(const [label,value] of screen.summary())console.log(clipColumns(`  ✓ ${label}  ${value}`,width()));
  console.log(t('Environment checks run in the selected Linux/WSL shell before the tunnel and QR server start.'));
- if(command.usbSetup){
-   const devices=adbDevices(outputOf('adb',['devices']));
-   if(devices.length!==1)throw Error('Connect exactly one authorized Android device. Check adb devices.');
-   const code=await run('adb',['-s',devices[0],'reverse','tcp:8787','tcp:8787']);if(code!==0)throw Error('ADB reverse failed');
- }
  console.log('\n'+t('Scan the session QR in NightPort. Keep this terminal open.')+'\n'+t('Ctrl+C stops the session. Proof results appear on the phone and in reports/verified.')+'\n');
  process.exitCode=await run(command.exe,command.args,{cwd:root});
 }

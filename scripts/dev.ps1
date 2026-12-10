@@ -45,7 +45,7 @@ if ($RebuildApk -or $Usb) {
     }
 }
 $sessionArgs = @('--fixture', $Fixture)
-if ($Usb) { $sessionArgs += '--usb' }
+if ($Usb) { $sessionArgs += '--usb'; if ($Serial) { $sessionArgs += @('--serial', $Serial) } }
 if ($Origin) { $sessionArgs += @('--origin', $Origin) }
 # Manifest is a WSL path, or a path relative to the project root.
 if ($Manifest) { $sessionArgs += @('--manifest', $Manifest) }

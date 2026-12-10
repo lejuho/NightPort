@@ -15,7 +15,7 @@ const json=async p=>JSON.parse((await fs.readFile(p,'utf8')).replace(/^\uFEFF/,'
 export function parseArgs(args) {
   const command=args.shift()??'help';
   if(['--help','-h','help'].includes(command))return {command:'help'};
-  const allowed={doctor:['managed','tests','json'],inspect:['managed'],init:['managed','tests','name','circuit','witness-module'],pack:['managed','tests','out'],run:['managed','tests','out','manifest','usb','origin']}[command];
+  const allowed={doctor:['managed','tests','json'],inspect:['managed'],init:['managed','tests','name','circuit','witness-module'],pack:['managed','tests','out'],run:['managed','tests','out','manifest','usb','origin','serial']}[command];
   if(!allowed)throw Error('Unknown command: '+command);
   const out={command};
   for(let i=0;i<args.length;i++){
@@ -27,6 +27,7 @@ export function parseArgs(args) {
   const required=command==='doctor'?['managed','tests']:command==='inspect'?['managed']:command==='init'?['managed','tests']:command==='run'&&out.manifest?[]:['managed','tests','out'];
   for(const key of required)if(!out[key])throw Error('Required option: --'+key);
   if(out.manifest&&['managed','tests','out'].some(k=>out[k]))throw Error('--manifest cannot be combined with --managed, --tests or --out');
+  if(out.serial&&!out.usb)throw Error('--serial requires --usb');
   if(out.usb&&out.origin)throw Error('--usb and --origin cannot be combined');
   return out;
 }
@@ -100,8 +101,8 @@ nightport doctor --managed <compiled-directory> --tests <tests.json> [--json]
 nightport inspect --managed <compiled-directory>
 nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name] [--witness-module <new-witnesses.mjs>]
 nightport pack --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory>
-nightport run --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory> [--usb | --origin https://host]
-nightport run --manifest <existing-bundle/manifest.json> [--usb | --origin https://host]
+nightport run --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory> [--usb [--serial <device>] | --origin https://host]
+nightport run --manifest <existing-bundle/manifest.json> [--usb [--serial <device>] | --origin https://host]
 
 Paths are relative to your current directory, not the NightPort checkout.
 run requires Linux/WSL. Default transport starts ngrok automatically.
@@ -139,6 +140,7 @@ export async function main(args) {
   const runner=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../scripts/dev-session.mjs');
   const childArgs=[runner,'--manifest',manifest];
   if(opt.usb)childArgs.push('--usb');
+  if(opt.serial)childArgs.push('--serial',opt.serial);
   if(opt.origin)childArgs.push('--origin',opt.origin);
   const child=spawn(process.execPath,childArgs,{stdio:'inherit',shell:false});
   const forward=()=>{child.kill('SIGTERM');};

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import {plan,originValue,FIXTURES,COMMAND_HELP,walk,adbDevices,rowsOf} from './terminal-ui.mjs';
 const env={root:'/mnt/c/My Project',windowsProject:'C:\\My Project',distro:'Ubuntu-24.04'};
 test('Windows USB plan explicitly selects distro and preserves argument boundaries',()=>{
@@ -106,15 +107,19 @@ test('my-contract flow: retry a bad folder, draft, blocked check, then ready wit
  const info={compiler:'0.31.0',runtime:'0.16.0',circuits:[{name:'advance'}],witnesses:[]};
  assert.deepEqual(inspectionLines(info),['Compact 0.31.0 · runtime 0.16.0','Proof circuits  advance','Witnesses  none']);
  assert.deepEqual(doctorLines({checks:[{id:'a',status:'PASS',detail:'x'},{id:'case-0',status:'FAIL',detail:'Unknown circuit: z'},{id:'b',status:'PASS',detail:'y'}]}),['! case-0: Unknown circuit: z','✓ Checks passed: 2']);
+ const bad=path.resolve('/bad'),good=path.resolve('/good'),tests=path.resolve('/work/tests.json');
  const answers=['/bad','/good','/work/tests.json'],screens=[],calls=[];let doctors=0;
  const picks=[0,0,0,0]; // enter another folder, create a draft, check again, continue
  const ui={plain:false,busy:()=>()=>{},ask:async()=>answers.shift(),report:async(title,lines,items)=>{screens.push({lines,items:items.map(i=>i[0])});return picks.shift();}};
- const api={inspectManaged:async p=>{if(p==='/bad')throw Error('Unsupported artifact: x');return info;},
+ const api={inspectManaged:async p=>{if(p===bad)throw Error('Unsupported artifact: x');return info;},
   initTests:async o=>{calls.push(o);return {tests:o.tests,cases:1,needsEditing:true};},
   doctor:async()=>({status:doctors++?'READY_FOR_DEVICE_TEST':'BLOCKED',checks:[{id:'case-0',status:doctors>1?'PASS':'FAIL',detail:'Unsupported argument kind'}]})};
  const result=await prepareContract(ui,api);
- assert.equal(result.managed,'/good');assert.equal(result.tests,'/work/tests.json');assert.match(result.out,/^\/work\/nightport-bundle-\d{8}-\d{6}$/);
- assert.deepEqual(calls,[{managed:'/good',tests:'/work/tests.json'}]);
+ assert.equal(result.managed,good);assert.equal(result.tests,tests);
+ assert.equal(path.dirname(result.out),path.dirname(tests));
+ assert.match(path.basename(result.out),/^nightport-bundle-\d{8}-\d{6}$/);
+ assert.deepEqual(calls,[{managed:good,tests}]);
+ assert.equal(answers.length,0);assert.equal(doctors,2);
  assert.ok(screens[0].lines[0].startsWith('! Unsupported artifact'));
  assert.deepEqual(screens[2].items,['Check again','Back']);assert.ok(screens[2].lines.some(l=>l.includes('replace every TODO')));
  assert.deepEqual(screens[3].items,['Continue','Check again']);assert.ok(screens[3].lines.some(l=>l.includes('Static check only')));

@@ -1,3 +1,4 @@
+import {prepareUsb} from '../report-server/usb-connection.mjs';
 import {environmentDoctor,formatEnvironment} from '../report-server/environment-doctor.mjs';
 import {spawn} from 'node:child_process';
 import net from 'node:net';
@@ -10,11 +11,12 @@ export function options(args) {
   for(let i=0;i<args.length;i++) {
     const a=args[i];
     if(a==='--usb')out.usb=true;
-    else if(['--fixture','--manifest','--origin'].includes(a)) {
+    else if(['--fixture','--manifest','--origin','--serial'].includes(a)) {
       if(!args[i+1]||args[i+1].startsWith('--'))throw Error('Missing value: '+a);
       out[a.slice(2)]=args[++i];
     }else throw Error('Unknown option: '+a);
   }
+  if(out.serial&&!out.usb)throw Error('--serial requires --usb');
   if(out.usb&&out.origin)throw Error('--usb and --origin cannot be combined');
   if(!['nullifier','rollback','membership','merkle','map','map-lifecycle','private-counter','scenario','multicircuit','hello'].includes(out.fixture))throw Error('Unknown fixture');
   return out;
@@ -44,6 +46,7 @@ async function main() {
   console.log(formatEnvironment(readiness,process.env.NIGHTPORT_LANG??'en'));
   if(readiness.status==='BLOCKED')throw Error('Environment check blocked startup. Fix FAIL items and retry. / FAIL 항목을 해결한 뒤 다시 실행하세요.');
   await freePort(8787);
+  if(opt.usb){const usb=prepareUsb({serial:opt.serial});console.log('USB_READY '+usb.serial+' / tcp:8787 -> tcp:8787');}
   let tunnel,job,stopping=false;
   const stop=()=>{stopping=true;for(const p of [job,tunnel])if(p?.pid){try{process.kill(-p.pid,'SIGTERM');}catch{}}};
   process.on('SIGINT',stop);process.on('SIGTERM',stop);
