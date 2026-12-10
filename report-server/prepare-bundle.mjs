@@ -1,3 +1,4 @@
+import {assertionErrorProgram} from './assertion-errors.mjs';
 import {initializationEnvironment,validateConstructorArity} from './initialization.mjs';
 import {loadWitnessModule} from './witness-module.mjs';
 import {compilerInfo,validateCompilerWitnesses} from './compiler-types.mjs';
@@ -11,10 +12,11 @@ const readJson = async p => JSON.parse((await fs.readFile(p,'utf8')).replace(/^\
 export async function prepareBundle(managed, configFile, output) {
   managed=await fs.realpath(managed); output=path.resolve(output);
   const c=await readJson(configFile);
-  if(c.schema!==1 || Object.keys(c).some(k=>!['schema','name','circuit','cases','blockTimeSecs','scenario','witnessModule','initialization'].includes(k))) throw Error('테스트 설정 schema/필드가 올바르지 않습니다.');
+  if(c.schema!==1 || Object.keys(c).some(k=>!['schema','name','circuit','cases','blockTimeSecs','scenario','witnessModule','initialization','assertionErrors'].includes(k))) throw Error('테스트 설정 schema/필드가 올바르지 않습니다.');
   if(!Array.isArray(c.cases)||c.cases.length<1||c.cases.length>16)throw Error('cases는 1~16개입니다.');
   const info=await compilerInfo(path.join(managed,'compiler/contract-info.json'));
   for(const test of c.cases)validateCompilerWitnesses(info,test);
+  const assertionBridge=assertionErrorProgram(c.assertionErrors,info.circuits.filter(x=>x.proof===true&&x.pure===false).map(x=>x.name));
   const initial=initializationEnvironment(c.initialization);
   validateConstructorArity(await fs.readFile(path.join(managed,'contract/index.js'),'utf8'),initial.constructorArgs);
   const witnessModule=await loadWitnessModule(c,configFile);
@@ -32,6 +34,7 @@ export async function prepareBundle(managed, configFile, output) {
       if(!manifest)manifest=m;
     }
     manifest.cases=c.cases;
+    if(c.assertionErrors)manifest.assertionErrors=c.assertionErrors;
     if(c.scenario)manifest.scenario=c.scenario;
     manifest.executionComparison={mode:'proof-data-v1'};
     Object.assign(manifest.environment,initial);
@@ -41,6 +44,7 @@ export async function prepareBundle(managed, configFile, output) {
       const dest=path.join(output,p);await fs.mkdir(path.dirname(dest),{recursive:true});
       await fs.copyFile(path.join(stage,'0',p),dest);
     }
+    if(assertionBridge)await fs.appendFile(path.join(output,manifest.contract.js),assertionBridge);
     await fs.writeFile(path.join(output,'manifest.json'),JSON.stringify(manifest,null,2));
     return {manifest:path.join(output,'manifest.json'),cases:manifest.cases.length,executionComparison:'proof-data-v1'};
   } catch(e) {

@@ -1,3 +1,4 @@
+import {validateAssertionErrors} from './assertion-errors.mjs';
 import {validateEnvironmentInitialization} from './initialization.mjs';
 import {hasAssertions} from './assertions.mjs';
 import {validateScenario} from './scenario.mjs';
@@ -16,6 +17,7 @@ export function validateManifest(m) {
     requireValue(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(c.name) && !['__proto__','constructor','prototype'].includes(c.name), 'Invalid circuit name');
     requireValue(!circuitNames.has(c.name), 'Duplicate circuit name'); circuitNames.add(c.name);
   }
+  validateAssertionErrors(m.assertionErrors,[...circuitNames]);
   const ids = new Set();
   for (const t of m.cases) {
     const c = m.contract.circuits.find(c => c.name === t.circuit);
