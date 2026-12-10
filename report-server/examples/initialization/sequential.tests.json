@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "name": "initialized-counter",
+  "witnessModule": "./witnesses.mjs",
+  "initialization": {
+    "constructorArgs": [
+      {
+        "kind": "bytes",
+        "hex": "0001feff"
+      },
+      {
+        "kind": "uint64",
+        "value": "5"
+      }
+    ],
+    "privateState": {
+      "kind": "struct",
+      "fields": {
+        "privateCounter": {
+          "kind": "uint64",
+          "value": "10"
+        },
+        "ready": {
+          "kind": "boolean",
+          "value": true
+        },
+        "salt": {
+          "kind": "bytes",
+          "hex": "0001feff"
+        }
+      }
+    }
+  },
+  "scenario": {
+    "mode": "sequential-v2",
+    "fields": [
+      "calls"
+    ],
+    "privateFields": [
+      "privateCounter"
+    ]
+  },
+  "cases": [
+    {
+      "id": "first",
+      "circuit": "advance",
+      "args": [
+        {
+          "kind": "bytes",
+          "hex": "0001feff"
+        },
+        {
+          "kind": "uint64",
+          "value": "1"
+        },
+        {
+          "kind": "uint64",
+          "value": "11"
+        }
+      ],
+      "witnesses": {
+        "nextCounter": {
+          "kind": "module",
+          "export": "nextCounter"
+        }
+      },
+      "expect": {
+        "outcome": "prove",
+        "result": {
+          "kind": "uint",
+          "value": "11"
+        },
+        "ledger": {
+          "calls": {
+            "kind": "uint",
+            "value": "1"
+          },
+          "owner": {
+            "kind": "bytes",
+            "hex": "0001feff"
+          },
+          "limit": {
+            "kind": "uint",
+            "value": "5"
+          }
+        }
+      },
+      "ledgerAfter": {
+        "calls": "1"
+      },
+      "privateAfter": {
+        "privateCounter": "11"
+      }
+    },
+    {
+      "id": "continued",
+      "circuit": "advance",
+      "args": [
+        {
+          "kind": "bytes",
+          "hex": "0001feff"
+        },
+        {
+          "kind": "uint64",
+          "value": "2"
+        },
+        {
+          "kind": "uint64",
+          "value": "13"
+        }
+      ],
+      "witnesses": {
+        "nextCounter": {
+          "kind": "module",
+          "export": "nextCounter"
+        }
+      },
+      "expect": {
+        "outcome": "prove",
+        "result": {
+          "kind": "uint",
+          "value": "13"
+        },
+        "ledger": {
+          "calls": {
+            "kind": "uint",
+            "value": "2"
+          },
+          "owner": {
+            "kind": "bytes",
+            "hex": "0001feff"
+          },
+          "limit": {
+            "kind": "uint",
+            "value": "5"
+          }
+        }
+      },
+      "ledgerAfter": {
+        "calls": "2"
+      },
+      "privateAfter": {
+        "privateCounter": "13"
+      }
+    }
+  ]
+}

@@ -75,8 +75,6 @@ object NightPortRunner {
             }
             require(!test.has("afterReject"))
             require(env.getString("networkId") == "undeployed")
-            require(env.getJSONArray("constructorArgs").length() == 0)
-            require(env.getString("initialPrivateState").trim() == "{}")
             require(!env.has("onChainStateFile"))
 
             val address = env.getString("contractAddress")
@@ -110,10 +108,12 @@ object NightPortRunner {
             val rawJs = artifact(contract.getString("js")).readText()
             val bridge = context.assets.open("nightport/merkle-bridge.js").bufferedReader().use { it.readText() }
             val hashBridge = context.assets.open("nightport/hash-bridge.js").bufferedReader().use { it.readText() }
-            val bridgedJs = bridge + "\n" + hashBridge + "\n" + NightPortInputs.wrapTyped(rawJs,test)
+            val bytesBridge = context.assets.open("nightport/bytes-bridge.js").bufferedReader().use { it.readText() }
+            val bridgedJs = bridge + "\n" + hashBridge + "\n" + bytesBridge + "\n" + NightPortInputs.wrapTyped(rawJs,test)
             val scenarioBridge = if(index.optJSONObject("scenario")?.optString("mode")=="sequential-v2")
                 context.assets.open("nightport/scenario-v2.js").bufferedReader().use { it.readText() } else ""
-            val scenarioJs = scenario?.wrap(bridgedJs + "\n" + scenarioBridge,index) ?: bridgedJs
+            val initializedJs = NightPortInitialization.wrap(bridgedJs,env)
+            val scenarioJs = scenario?.wrap(initializedJs + "\n" + scenarioBridge,index) ?: initializedJs
             val originalJs = assertionCapture?.wrap(context,scenarioJs,test) ?: scenarioJs
             val comparing = index.has("executionComparison")
             val js = if (comparing) "Date.now = () => " + env.getLong("blockTimeSecs") + " * 1000; Math.random = () => { throw Error('Nondeterministic randomness is unsupported'); };\n" + originalJs else originalJs

@@ -1,3 +1,4 @@
+import {validateEnvironmentInitialization} from './initialization.mjs';
 import {hasAssertions} from './assertions.mjs';
 import {validateScenario} from './scenario.mjs';
 import { validateExpectation } from './rejection-policy.mjs';
@@ -28,7 +29,8 @@ export function validateManifest(m) {
   requireValue(!hasAssertions(t.expect) || m.executionComparison?.mode === 'proof-data-v1', 'Value assertions require executionComparison proof-data-v1');
   requireValue(!t.afterReject, 'afterReject 자동 연속 실행은 아직 지원하지 않습니다.');
   }
-  requireValue(e?.networkId === 'undeployed' && Array.isArray(e.constructorArgs) && e.constructorArgs.length === 0 && typeof e.initialPrivateState === 'string' && e.initialPrivateState.trim() === '{}' && !e.onChainStateFile, '새 오프라인 초기 상태만 지원합니다.');
+  requireValue(e?.networkId === 'undeployed' && !e.onChainStateFile, 'Only locally constructed state is supported');
+  validateEnvironmentInitialization(e);
   requireValue(/^[0-9a-f]{64}$/.test(e.contractAddress) && /^[0-9a-fA-F]{64}$/.test(e.coinPublicKeyHex), '주소/공개 키 형식 오류');
   requireValue(Number.isSafeInteger(e.blockTimeSecs) && e.blockTimeSecs > 0 && e.blockTimeSecs < 100000000000, 'Unix 초 정수가 필요합니다.');
 }

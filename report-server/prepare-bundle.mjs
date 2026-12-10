@@ -1,3 +1,4 @@
+import {initializationEnvironment,validateConstructorArity} from './initialization.mjs';
 import {loadWitnessModule} from './witness-module.mjs';
 import {compilerInfo,validateCompilerWitnesses} from './compiler-types.mjs';
 import fs from 'node:fs/promises';
@@ -10,10 +11,12 @@ const readJson = async p => JSON.parse((await fs.readFile(p,'utf8')).replace(/^\
 export async function prepareBundle(managed, configFile, output) {
   managed=await fs.realpath(managed); output=path.resolve(output);
   const c=await readJson(configFile);
-  if(c.schema!==1 || Object.keys(c).some(k=>!['schema','name','circuit','cases','blockTimeSecs','scenario','witnessModule'].includes(k))) throw Error('테스트 설정 schema/필드가 올바르지 않습니다.');
+  if(c.schema!==1 || Object.keys(c).some(k=>!['schema','name','circuit','cases','blockTimeSecs','scenario','witnessModule','initialization'].includes(k))) throw Error('테스트 설정 schema/필드가 올바르지 않습니다.');
   if(!Array.isArray(c.cases)||c.cases.length<1||c.cases.length>16)throw Error('cases는 1~16개입니다.');
   const info=await compilerInfo(path.join(managed,'compiler/contract-info.json'));
   for(const test of c.cases)validateCompilerWitnesses(info,test);
+  const initial=initializationEnvironment(c.initialization);
+  validateConstructorArity(await fs.readFile(path.join(managed,'contract/index.js'),'utf8'),initial.constructorArgs);
   const witnessModule=await loadWitnessModule(c,configFile);
   // Reserve a new directory. Never merge with or overwrite an existing bundle.
   await fs.mkdir(path.dirname(output),{recursive:true});
@@ -31,6 +34,7 @@ export async function prepareBundle(managed, configFile, output) {
     manifest.cases=c.cases;
     if(c.scenario)manifest.scenario=c.scenario;
     manifest.executionComparison={mode:'proof-data-v1'};
+    Object.assign(manifest.environment,initial);
     manifest.environment.blockTimeSecs=c.blockTimeSecs??1788000600;
     validateManifest(manifest);
     for(const p of [manifest.contract.js,...manifest.contract.circuits.flatMap(c=>[c.prover,c.verifier,c.zkir])]) {

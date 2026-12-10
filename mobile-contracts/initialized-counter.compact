@@ -1,0 +1,22 @@
+pragma language_version 0.23.0;
+import CompactStandardLibrary;
+
+export ledger owner: Bytes<4>;
+export ledger limit: Uint<8>;
+export ledger calls: Counter;
+
+constructor(initialOwner: Bytes<4>, initialLimit: Uint<8>) {
+    owner = disclose(initialOwner);
+    limit = disclose(initialLimit);
+}
+
+witness nextCounter(delta: Uint<8>): Uint<8>;
+
+export circuit advance(expectedOwner: Bytes<4>, delta: Uint<8>, expected: Uint<8>): Uint<8> {
+    assert(owner == expectedOwner, "NIGHTPORT_INIT_OWNER");
+    assert(delta <= limit, "NIGHTPORT_INIT_LIMIT");
+    const actual = nextCounter(delta);
+    assert(actual == expected, "NIGHTPORT_INIT_PRIVATE");
+    calls.increment(1);
+    return disclose(actual);
+}

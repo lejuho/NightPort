@@ -1,3 +1,4 @@
+import {decodeInitialization} from './initialization.mjs';
 import {observeAssertions} from './assertions.mjs';
 import {executeScenarioV2} from './scenario-v2.mjs';
 import {applyWitness} from './witness-policy.mjs';
@@ -70,7 +71,8 @@ export async function executeReference(fixture, runtime) {
   }]));
   const contract=new context.__contract(witnesses);
   // Public API constructs the native runtime's coin-key representation.
-  const init=await contract.initialState(runtime.createConstructorContext({},e.coinPublicKeyHex));
+  const initial=decodeInitialization(e);
+  const init=await contract.initialState(runtime.createConstructorContext(initial.privateState,e.coinPublicKeyHex),...initial.args);
   let ctx=rt.createCircuitContext(e.contractAddress,e.coinPublicKeyHex,init.currentContractState,init.currentPrivateState);
   if(m.scenario?.mode==='sequential-v2')return executeScenarioV2({m,rt,contract,ledger:context.__ledger,ctx,decode,normalizeProofData,
     activate:step=>{active=step;lastPrivate=undefined;},privateState:()=>lastPrivate});

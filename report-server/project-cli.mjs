@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import {constructorArity} from './initialization.mjs';
+import {splitCircuits} from './proof-circuits.mjs';
 import {languageArgs,language,t,helpText} from './terminal-i18n.mjs';
 import {compilerInfo,witnessSupport,typeShape,validateCompilerWitnesses,validateCompilerArguments} from './compiler-types.mjs';
 import fs from 'node:fs/promises';
@@ -38,7 +40,7 @@ export async function inspectManaged(input) {
   await artifact('compiler/contract-info.json');
   const info=await compilerInfo(path.join(managed,'compiler/contract-info.json'));
   if(info['compiler-version']!=='0.31.0'||info['runtime-version']!=='0.16.0')throw Error('Supported versions: Compact 0.31.0 / runtime 0.16.0. Recompile with the pinned toolchain.');
-  const circuits=info.circuits,witnesses=info.witnesses??[];
+  const {circuits,pureCircuits}=splitCircuits(info),witnesses=info.witnesses??[];
   if(!Array.isArray(circuits)||circuits.length<1||circuits.length>16||circuits.some(c=>!safeName(c.name)||c.pure!==false||c.proof!==true||!Array.isArray(c.arguments))||new Set(circuits.map(c=>c.name)).size!==circuits.length)throw Error('Supported layout: 1..16 distinct impure proof circuits; pure/unproven circuits are currently unsupported by the packer.');
   if((info.contracts?.length??0)!==0)throw Error('Cross-contract metadata is currently unsupported');
   if(!Array.isArray(witnesses)||witnesses.length>16||new Set(witnesses.map(w=>w.name)).size!==witnesses.length)throw Error('Invalid witness metadata');
@@ -47,7 +49,7 @@ export async function inspectManaged(input) {
   const files=[await artifact('contract/index.js')];
   for(const c of circuits)for(const p of [`keys/${c.name}.prover`,`keys/${c.name}.verifier`,`zkir/${c.name}.bzkir`])files.push(await artifact(p));
   if(files.reduce((sum,f)=>sum+f.bytes,0)>512*1024*1024)throw Error('Artifacts exceed 512 MiB');
-  return {managed,compiler:info['compiler-version'],runtime:info['runtime-version'],circuits,witnesses,supportedWitnesses,supportedArguments,ledger:info.ledger??[],files,scope:'metadata-and-files-only; execution and proof validity not checked'};
+  return {managed,constructorArgCount:constructorArity(await fs.readFile(path.join(managed,'contract/index.js'),'utf8')),compiler:info['compiler-version'],runtime:info['runtime-version'],circuits,pureCircuits,witnesses,supportedWitnesses,supportedArguments,ledger:info.ledger??[],files,scope:'metadata-and-files-only; execution and proof validity not checked'};
 }
 export async function initTests(opt) {
   const inspection=await inspectManaged(opt.managed);
@@ -58,10 +60,11 @@ export async function initTests(opt) {
   // Deliberately invalid TODO nodes prevent guessed inputs from becoming a test pass.
   const cases=selected.map(c=>({id:c.name+'-normal',circuit:c.name,args:c.arguments.map(a=>({kind:'TODO',compilerArgument:a,valueShape:typeShape(a.type)})),witnesses:Object.fromEntries(inspection.witnesses.map(w=>[w.name,{kind:'TODO',compilerResult:w['result type'],supportedKinds:witnessSupport(w).kinds,valueShape:witnessSupport(w).valueShape}])),expect:{outcome:'prove'}}));
   const config={schema:1,name,cases};
+  if(inspection.constructorArgCount>0)config.initialization={constructorArgs:Array.from({length:inspection.constructorArgCount},()=>({kind:'TODO',note:'Review generated initialState parameter types'})),privateState:{kind:'struct',fields:{}}};
   const target=path.resolve(opt.tests);
   await fs.mkdir(path.dirname(target),{recursive:true});
   await fs.writeFile(target,JSON.stringify(config,null,2)+'\n',{flag:'wx'});
-  return {tests:target,cases:cases.length,needsEditing:cases.some(c=>c.args.length||Object.keys(c.witnesses).length),note:'Review inputs and expected outcomes. Each case starts from fresh state unless a sequential scenario is configured.'};
+  return {tests:target,cases:cases.length,needsEditing:inspection.constructorArgCount>0||cases.some(c=>c.args.length||Object.keys(c.witnesses).length),note:'Review inputs and expected outcomes. Each case starts from fresh state unless a sequential scenario is configured.'};
 }
 export async function packProject(opt) {
   const info=await inspectManaged(opt.managed);
