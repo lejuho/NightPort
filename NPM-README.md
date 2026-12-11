@@ -4,13 +4,18 @@ Run compiled Midnight Compact circuit test bundles on Android, generate proofs o
 
 This CLI release candidate is **0.6.1-rc.3**. Use the **v0.6.1-rc.2 Android APK and Linux verifier** from [GitHub Releases](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2). The CLI packaging update does not require rebuilding the APK.
 
+For your first session, follow the [precompiled BBoard walkthrough](https://github.com/lejuho/NightPort/blob/feature/nightport-organized/FIRST-PASS.md).
+It covers installation through 2 independently verified proofs, 3 execution
+matches and 9/9 value assertions without Rust, Compact or a source checkout.
+Download the sample archive and its checksum from the [v0.6.1-rc.2 release assets](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2).
+
 ## Requirements
 
 - Node.js 22 or newer.
 - Linux x64; tested on Ubuntu 24.04 in WSL. Native Windows session execution is not supported; open the intended WSL distribution.
 - Android 11+ phone. Release proof validation was performed on Samsung SM-F731N; universal device compatibility is not claimed.
 - USB debugging and Android platform-tools for USB sessions, or an authenticated ngrok installation for wireless sessions.
-- Existing compiled artifacts: Compact 0.31.0, compact-runtime 0.16.0, Kuira 0.1.0-alpha05.
+- A precompiled example or your own compiled artifacts: Compact 0.31.0, compact-runtime 0.16.0, Kuira 0.1.0-alpha05. The compiler is only needed to build your own artifacts.
 
 ## Install
 

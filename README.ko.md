@@ -1,12 +1,24 @@
 # NightPort
 
-[새 WSL USB 시작 가이드](QUICKSTART-CLEAN.ko.md)
-
 [English](README.md) · 한국어
 
 Compact 컨트랙트 테스트 번들을 QR로 Android 폰에 전달하고, 실제 기기에서
 회로를 실행·증명한 뒤 PC에서 증명을 독립 검증하는 개발 도구입니다.
 Kuira Android SDK 기반이며, 지원되는 번들은 APK 재설치 없이 교체합니다.
+
+## 처음 시작하기: 소스 빌드 없이 첫 PASS
+
+[배포본 설치부터 BBoard 첫 PASS까지](FIRST-PASS.ko.md)를 따라 진행하세요.
+CLI **0.6.1-rc.3**, APK·Linux x64 검증기 **0.6.1-rc.2**를 함께 사용합니다.
+Node.js 22 이상과 WSL Ubuntu 24.04에서 실행하며, 예제 실행에는 저장소·Rust·Compact
+컴파일러가 필요 없습니다.
+[예제 번들](https://github.com/lejuho/NightPort/releases/download/v0.6.1-rc.2/nightport-bboard-example-0.6.1-rc.2.tar.gz)과
+[체크섬](https://github.com/lejuho/NightPort/releases/download/v0.6.1-rc.2/nightport-bboard-example-0.6.1-rc.2.tar.gz.sha256)을
+다운로드하고 가이드의 해시 확인부터 진행하세요.
+
+완료 기준은 독립 증명 2개, 실행 비교 3개, 값 assertion 9/9 통과입니다.
+다른 작성자의 삭제 거절·롤백은 기기 관찰이며 세 번째 독립 증명이 아닙니다.
+아래 빌드 절차는 소스 개발자용입니다.
 
 ## 실행 흐름
 
@@ -15,7 +27,8 @@ Kuira Android SDK 기반이며, 지원되는 번들은 APK 재설치 없이 교�
 3. 폰이 번들을 다운로드하고 파일별 SHA-256을 확인합니다.
 4. 폰의 QuickJS와 네이티브 prover가 회로를 실행하고 증명을 생성합니다.
 5. PC의 Rust 검증기가 호출 증명을 검증하고, PC 기준 실행과 폰의 실행 결과를 비교합니다.
-6. 폰에 결과를 표시하고 PC의 `report-server/reports/verified/`에 보고서를 저장합니다.
+6. 폰에 결과를 표시하고 PC에 보고서를 저장합니다. npm 배포본은
+   `~/.local/state/nightport/reports/verified/`, 소스 실행은 `report-server/reports/verified/`를 사용합니다.
 
 테스트 실행에는 온체인 제출·지갑 충전·DUST가 필요하지 않습니다.
 이 저장소는 Kuira Starter에서 출발했습니다. 원본 설명은
@@ -31,12 +44,11 @@ Kuira Android SDK 기반이며, 지원되는 번들은 APK 재설치 없이 교�
 - 예상한 단계·오류 코드에서 거절되었는지 확인
 - Counter, 문자열, 비공개 카운터, 원장 Map 삽입·조회 테스트 예제
 
-Map 갱신·삭제 확장 파일이 설치된 환경에서는 `build-map-lifecycle.sh`로
-9단계 시나리오를 실행할 수 있습니다. 이 항목은 해당 실기기 결과 확인 전까지
-검증 완료로 취급하지 않습니다. MerkleTree와 모든 중첩 자료구조를 지원한다고
-보장하지 않습니다.
+Map 삽입·조회·갱신·삭제 9단계, Merkle membership, 롤백, nullifier와
+외부 BBoard의 작성자 검증 시나리오도 실기기에서 확인했습니다.
+이 결과가 모든 MerkleTree 사용 방식이나 중첩 자료구조의 호환성을 보장하지는 않습니다.
 
-## 버전과 준비물
+## 소스 개발용 버전과 준비물
 
 | 항목 | 기준 |
 |---|---|
