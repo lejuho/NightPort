@@ -1,0 +1,10 @@
+import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {validateAsset,verifyBytes} from '../report-server/verifier-install.mjs';
+const [binary,version,url,out]=process.argv.slice(2);
+if(!out)throw Error('Usage: node scripts/prepare-verifier-release.mjs <binary> <version> <HTTPS-asset-url> <new-manifest.json>');
+const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password)throw Error('HTTPS asset URL required');
+const b=await fs.readFile(binary);
+const m=validateAsset({schema:1,version,platform:'linux-x64',sha256:createHash('sha256').update(b).digest('hex'),bytes:b.length,url});
+await verifyBytes(b,m);await fs.writeFile(out,JSON.stringify(m,null,2)+'\n',{flag:'wx'});
+console.log('Saved '+out+'. Binary checksum only; build provenance and proof compatibility require validation.');

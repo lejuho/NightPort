@@ -1,3 +1,4 @@
+import {resolveVerifier} from './verifier-install.mjs';
 import { publicOrigin, sessionPayload } from './public-origin.mjs';
 import path from 'node:path';
 import os from 'node:os';
@@ -6,7 +7,7 @@ import { constants } from 'node:fs';
 import { createSession } from './server.mjs';
 
 try {
-  const [manifest, portArg = '8787', binary = path.join(os.homedir(), '.cache/nightport-native-verifier/target/release/nightport-native-verifier')] = process.argv.slice(2);
+  const [manifest, portArg = '8787', binary = await resolveVerifier()] = process.argv.slice(2);
   if (!manifest) throw new Error('사용법: node serve-verified.mjs <manifest.json> [포트] [네이티브 검증기 경로]');
   const port = Number(portArg); if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('포트 오류');
   const origin = publicOrigin(process.env.NIGHTPORT_PUBLIC_ORIGIN, port);

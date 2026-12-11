@@ -13,7 +13,7 @@ function replace(s,a,b){if(s.split(a).length!==2)throw Error('Source changed; ca
 for(const name of await fs.readdir(path.join(project,'report-server'))){
  if(!name.endsWith('.mjs')||name.endsWith('.test.mjs')||/^(demo-|make-|check-|summarize-)/.test(name))continue;
  let s=await fs.readFile(path.join(project,'report-server',name),'utf8');
- if(name==='project-cli.mjs')s=s.replace('NightPort project CLI (local checkout; not published to npm)','NightPort CLI installation candidate 0.6.1-rc.1').replace('See PROJECT-CLI.md for schema, layout and limitations.','See the package README for scope and installation requirements.');
+ if(name==='project-cli.mjs')s=s.replace('NightPort project CLI (local checkout; not published to npm)','NightPort CLI installation candidate 0.6.1-rc.2').replace('See PROJECT-CLI.md for schema, layout and limitations.','See the package README for scope and installation requirements.');
  if(['diagnostics.mjs','performance.mjs','terminal-history.mjs'].includes(name))s=s.replaceAll("fileURLToPath(new URL('./reports/verified',import.meta.url))","(process.env.NIGHTPORT_REPORTS_DIR ?? fileURLToPath(new URL('./reports/verified',import.meta.url)))");
  if(name==='serve-verified.mjs')s=replace(s,"reportsDir: path.resolve('reports/verified')","reportsDir: path.resolve(process.env.NIGHTPORT_REPORTS_DIR ?? 'reports/verified')");
  if(name==='terminal-ui.mjs'){
@@ -32,7 +32,7 @@ runner=replace(runner,"{cwd:report,env,stdio,detached:true}","{cwd:process.env.N
 runner=replace(runner,"launch('node',['serve-verified.mjs',manifest,'8787'],'inherit')","launch(process.execPath,[path.join(report,'serve-verified.mjs'),manifest,'8787'],'inherit')");
 await fs.writeFile(path.join(stage,'scripts/dev-session.mjs'),runner.replaceAll('\r\n','\n'));
 const original=JSON.parse(await fs.readFile(path.join(project,'report-server/package.json'),'utf8'));
-await fs.writeFile(path.join(stage,'package.json'),JSON.stringify({name:'nightport-verified-session',version:'0.6.1-rc.1',private:true,type:'module',description:'Local NightPort CLI installation candidate',engines:{node:'>=22'},bin:{nightport:'bin/nightport.mjs'},files:['bin/','report-server/','scripts/','LICENSE','UPSTREAM-LICENSE','README.md'],dependencies:original.dependencies},null,2));
+await fs.writeFile(path.join(stage,'package.json'),JSON.stringify({name:'nightport-verified-session',version:'0.6.1-rc.2',private:true,type:'module',description:'Local NightPort CLI installation candidate',engines:{node:'>=22'},bin:{nightport:'bin/nightport.mjs'},files:['bin/','report-server/','scripts/','LICENSE','UPSTREAM-LICENSE','README.md'],dependencies:original.dependencies},null,2));
 await fs.writeFile(path.join(stage,'bin/nightport.mjs'),`#!/usr/bin/env node
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -41,15 +41,15 @@ process.env.NIGHTPORT_PACKAGED='1';
 process.env.NIGHTPORT_DATA_DIR=path.resolve(process.env.NIGHTPORT_DATA_DIR??path.join(os.homedir(),'.local/state/nightport'));
 process.env.NIGHTPORT_REPORTS_DIR=path.join(process.env.NIGHTPORT_DATA_DIR,'reports/verified');
 try {
- if(process.argv.includes('--version'))console.log('0.6.1-rc.1');
+ if(process.argv.includes('--version'))console.log('0.6.1-rc.2');
  else {await fs.mkdir(process.env.NIGHTPORT_REPORTS_DIR,{recursive:true});const {main}=await import('../report-server/project-cli.mjs');await main(process.argv.slice(2));}
 }catch(e){console.error(e.message);process.exitCode=1;}
 `,{mode:0o755});
 for(const file of ['LICENSE','UPSTREAM-LICENSE'])await fs.copyFile(path.join(project,file),path.join(stage,file));
 await fs.writeFile(path.join(stage,'README.md'),`# NightPort local npm candidate
 
-Version 0.6.1-rc.1 is a local installation candidate, not a published release.
-Node 22+; session execution requires Linux/WSL and the existing native verifier at ~/.cache/nightport-native-verifier/target/release/nightport-native-verifier. This package DOES NOT install that binary. Use the previously validated APK.
+Version 0.6.1-rc.2 is a local installation candidate, not a published release.
+Node 22+; session execution requires Linux/WSL and a release verifier or the existing development verifier. Install a release verifier with nightport verifier install --manifest /path/verifier-release.json. Installation checks SHA256; trust the manifest source. Use the previously validated APK.
 
 Install the .tgz using npm install --global /absolute/path/to/file.tgz.
 Use nightport --version, nightport help, nightport ui, nightport inspect/init/doctor/pack/run, nightport history/compare/diagnose.

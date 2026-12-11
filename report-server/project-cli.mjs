@@ -93,6 +93,8 @@ nightport ui [--plain]             Choose test, USB/wireless and APK action
 nightport help <command>           Command-specific help
 --lang en | --lang ko              English / 한국어 (or NIGHTPORT_LANG)
 
+nightport verifier install --manifest <release.json> [--asset <local-binary>]
+nightport verifier status
 nightport diagnose --session <UUID> --out <new-file.json> [--include-error-text]
 nightport history [--reports <reports/verified>] [--json]
 nightport compare --baseline <session-id[,id...]> --candidate <session-id[,id...]> [--json]
@@ -111,6 +113,8 @@ pack only prepares artifacts; hashes, QR and reference execution are handled by 
 Current versions: Compact 0.31.0 / runtime 0.16.0 / Kuira 0.1.0-alpha05.
 See PROJECT-CLI.md for schema, layout and limitations.`;
 export async function main(args) {
+  if(args[0]==='verifier'&&!args.includes('--help')){const {verifierCli}=await import('./verifier-install.mjs');await verifierCli(args.slice(1));return;}
+  if((args[0]==='help'&&args[1]==='verifier')||(args[0]==='verifier'&&args.includes('--help'))){const {VERIFIER_HELP}=await import('./verifier-install.mjs');console.log(VERIFIER_HELP);return;}
   const locale=languageArgs(args);args=locale.args;language(locale.language??'en');
   if(args[0]==='ui'||(args.length===0&&process.stdin.isTTY&&process.stdout.isTTY)) {
     const {launchUi}=await import('./terminal-ui.mjs');

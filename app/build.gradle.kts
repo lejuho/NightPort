@@ -12,7 +12,25 @@ plugins {
     id("io.github.kuiralabs.localnet") version "0.1.0-alpha05"
 }
 
+
+// Secrets come from the interactive release wrapper; never from tracked files.
+val releaseStore = providers.environmentVariable("NIGHTPORT_RELEASE_STORE").orNull
+val releaseAlias = providers.environmentVariable("NIGHTPORT_RELEASE_ALIAS").orNull
+val releaseStorePassword = providers.environmentVariable("NIGHTPORT_RELEASE_STORE_PASSWORD").orNull
+val releaseKeyPassword = providers.environmentVariable("NIGHTPORT_RELEASE_KEY_PASSWORD").orNull
+val releaseSigningReady = listOf(releaseStore, releaseAlias, releaseStorePassword, releaseKeyPassword).all { !it.isNullOrBlank() }
+
 android {
+    signingConfigs {
+        if (releaseSigningReady) {
+            create("nightportRelease") {
+                storeFile = file(releaseStore!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
     namespace = "com.kuiralabs.starter.counter"
     compileSdk = 36
 
@@ -22,8 +40,8 @@ android {
         // CredentialManager, Android 11+ scoped storage assumptions).
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.environmentVariable("NIGHTPORT_VERSION_CODE").orNull?.toInt() ?: 1
+        versionName = providers.environmentVariable("NIGHTPORT_VERSION_NAME").orNull ?: "0.1.0"
     }
 
     buildTypes {
@@ -31,6 +49,8 @@ android {
             isMinifyEnabled = false
         }
         release {
+            isDebuggable = false
+            if (releaseSigningReady) signingConfig = signingConfigs.getByName("nightportRelease")
             // TODO before shipping: turn on R8 + ProGuard. The starter
             // ships minify-off so newcomers see exactly the byte code
             // their source compiled to. A production app should set
@@ -99,4 +119,16 @@ dependencies {
 
  dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        check(releaseSigningReady) { "Use scripts/build-release.ps1: release signing credentials are required." }
+        check(!gradle.startParameter.isConfigurationCacheRequested) { "Release signing requires --no-configuration-cache." }
+        val key = file(releaseStore!!).canonicalFile.toPath()
+        check(!key.startsWith(rootProject.projectDir.canonicalFile.toPath())) { "Keep signing keys outside the repository." }
+        check(key.toFile().isFile) { "Release keystore file is missing." }
+        check((providers.environmentVariable("NIGHTPORT_VERSION_CODE").orNull?.toIntOrNull() ?: 0) >= 2) { "Set release versionCode >= 2." }
+        check(!providers.environmentVariable("NIGHTPORT_VERSION_NAME").orNull.isNullOrBlank()) { "Set release versionName." }
+    }
 }
