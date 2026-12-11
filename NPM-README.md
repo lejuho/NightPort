@@ -2,12 +2,12 @@
 
 Run compiled Midnight Compact circuit test bundles on Android, generate proofs on the phone, and independently verify the submitted proofs on a PC.
 
-This CLI release candidate is **0.6.1-rc.3**. Use the **v0.6.1-rc.2 Android APK and Linux verifier** from [GitHub Releases](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2). The CLI packaging update does not require rebuilding the APK.
+This CLI release candidate is **0.6.1-rc.4**. It uses the **v0.6.1-rc.2 Android APK, Linux verifier and example** from [GitHub Releases](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2). No APK rebuild is required.
 
 For your first session, follow the [precompiled BBoard walkthrough](https://github.com/lejuho/NightPort/blob/feature/nightport-organized/FIRST-PASS.md).
 It covers installation through 2 independently verified proofs, 3 execution
 matches and 9/9 value assertions without Rust, Compact or a source checkout.
-Download the sample archive and its checksum from the [v0.6.1-rc.2 release assets](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2).
+`quickstart` downloads and hash-checks the sample automatically.
 
 ## Requirements
 
@@ -20,11 +20,41 @@ Download the sample archive and its checksum from the [v0.6.1-rc.2 release asset
 ## Install
 
 ```sh
-npm install --global nightport-verified-session@0.6.1-rc.3
+npm install --global nightport-verified-session@0.6.1-rc.4
 nightport --version
 ```
 
-Download and install the signed APK from the linked release. A debug-signed installation cannot be updated with the release key; uninstalling it removes its local app data.
+With Node 22+, Linux x64/WSL, Android platform-tools and an authorized USB phone:
+
+```sh
+# First use: install/update the signed APK, install the verifier, download the
+# BBoard example, check the environment and launch its QR session.
+nightport quickstart --usb --install-apk
+# If the release APK is already installed:
+nightport quickstart --usb
+```
+
+Scan the QR and run the test on the phone. The current terminal automatically
+shows case results, independent proof count, execution matches and value assertion
+totals. Check the phone's final result before pressing Ctrl+C. No second terminal
+or contract-specific report scripts are needed. `nightport setup --usb` performs
+preparation only; `nightport report --session UUID` reads an older result.
+
+Setup uses pinned release hashes. APK installation is opt-in and never uninstalls
+an existing app. A debug/release signature conflict stops installation for a manual
+decision. Node/WSL/platform-tools installation and ngrok login remain prerequisites.
+The same flow is available under **Install and run example** in `nightport ui`.
+
+For npm installations without global write permissions, use the prefix-based
+installation in the linked first-PASS guide. Existing rc.3 users can install rc.4
+at the same prefix; reports remain in the shared NightPort data directory.
+
+## Optional manual installation
+
+`quickstart`/`setup` already install the verifier. Use the following commands only
+when managing components separately. The signed APK is also available from the
+linked release. A debug-signed installation cannot be updated with the release key;
+uninstalling it removes its local app data.
 
 Install the verifier in WSL/Linux:
 
@@ -70,6 +100,7 @@ Use `nightport help`, `nightport help run`, or `nightport help verifier`. Englis
 
 ```sh
 nightport history
+nightport report --session YOUR_SESSION_UUID
 nightport history --json
 nightport diagnose --session YOUR_SESSION_UUID --out ./diagnostics.json
 nightport compare --baseline BASELINE_UUID --candidate CANDIDATE_UUID
@@ -81,7 +112,7 @@ Successful proofs are independently verified by the PC native verifier. Expected
 
 ## 한국어 안내
 
-Windows에서는 WSL Ubuntu 24.04에서 CLI를 실행하세요. APK 설치 후 `nightport ui --lang ko`로 시작할 수 있습니다. USB 연결은 ADB reverse를 자동 설정합니다. 이 npm 패키지에는 APK·검증기 바이너리·내장 샘플 빌드 도구가 포함되지 않습니다. 검증기는 위 명령으로 별도 설치합니다. 보고서는 `~/.local/state/nightport/reports/verified`에 저장됩니다.
+Windows에서는 WSL Ubuntu 24.04에서 CLI를 실행하세요. `nightport quickstart --usb --install-apk --lang ko`로 검증기·예제·APK 준비부터 실행까지 이어집니다. 이미 릴리스 APK가 있으면 `--install-apk`를 생략하세요. 같은 터미널에 결과가 자동 표시됩니다. 메뉴는 `nightport ui --lang ko`의 **설치하고 예제 실행**을 선택합니다. 보고서는 `~/.local/state/nightport/reports/verified`에 저장됩니다.
 
 ## License
 

@@ -36,7 +36,7 @@ export async function environmentDoctor(o={},deps={}) {
  else add('compact','NOT_REQUIRED','Existing artifacts: no source compilation requested.','기존 산출물을 사용하므로 소스 컴파일은 요청하지 않았습니다.');
  const binary=await resolveVerifier();
  try{await checkFile(binary);add('native-verifier','PASS','Default verifier file is executable; binary compatibility is not tested.','기본 검증기 실행 파일 존재·권한 확인. 바이너리 호환성은 미검사입니다.');}
- catch{add('native-verifier','FAIL','Missing executable: '+binary+'. Run nightport verifier install --manifest <release.json>, or build the verifier.','검증기 실행 파일이 없습니다: '+binary+'. 네이티브 검증기를 먼저 빌드하세요.');}
+ catch{add('native-verifier','FAIL','Missing executable: '+binary+'. Run nightport setup or nightport verifier install --manifest <release.json>.','검증기 실행 파일이 없습니다: '+binary+'. nightport setup 또는 verifier install로 설치하세요.');}
  if(o.transport==='ngrok')add('ngrok',run('ngrok',['version'])?'PASS':'FAIL','ngrok must be on PATH. Authentication and tunnel connectivity are checked only at startup.','ngrok를 PATH에 등록하세요. 인증·터널 연결은 실제 시작 시 확인합니다.');
  if(o.transport==='usb')add('adb',run('adb',['version'])||run('adb.exe',['version'])?'PASS':'WARN','ADB command lookup only. Windows wrapper may use an SDK path; it checks device authorization and reverse forwarding.','ADB 명령 검색만 수행합니다. Windows 래퍼는 SDK 경로를 사용할 수 있으며 기기 인증·포트 전달을 검사합니다.');
  if(o.transport==='origin')add('https-tunnel','NOT_CHECKED','Bring an HTTPS tunnel to port 8787; reachability is not tested.','8787 포트로 연결되는 HTTPS 터널을 준비하세요. 접근 가능 여부는 미검사입니다.');

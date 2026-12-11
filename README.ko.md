@@ -9,12 +9,20 @@ Kuira Android SDK 기반이며, 지원되는 번들은 APK 재설치 없이 교�
 ## 처음 시작하기: 소스 빌드 없이 첫 PASS
 
 [배포본 설치부터 BBoard 첫 PASS까지](FIRST-PASS.ko.md)를 따라 진행하세요.
-CLI **0.6.1-rc.3**, APK·Linux x64 검증기 **0.6.1-rc.2**를 함께 사용합니다.
+CLI **0.6.1-rc.4**, APK·Linux x64 검증기 **0.6.1-rc.2**를 함께 사용합니다.
 Node.js 22 이상과 WSL Ubuntu 24.04에서 실행하며, 예제 실행에는 저장소·Rust·Compact
 컴파일러가 필요 없습니다.
-[예제 번들](https://github.com/lejuho/NightPort/releases/download/v0.6.1-rc.2/nightport-bboard-example-0.6.1-rc.2.tar.gz)과
-[체크섬](https://github.com/lejuho/NightPort/releases/download/v0.6.1-rc.2/nightport-bboard-example-0.6.1-rc.2.tar.gz.sha256)을
-다운로드하고 가이드의 해시 확인부터 진행하세요.
+검증기·예제 다운로드와 해시 확인, 환경 점검, QR 실행을 `quickstart`로 이어갑니다.
+
+```bash
+npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.4
+cli="$HOME/nightport-cli-npm/node_modules/.bin/nightport"
+"$cli" quickstart --usb --install-apk --lang ko
+```
+
+이미 릴리스 APK가 설치된 폰은 `--install-apk`를 생략하세요.
+폰에서 실행하면 같은 터미널에 결과가 자동 표시됩니다. 폰에서도 완료를 확인한 뒤
+Ctrl+C로 종료하면 됩니다. 별도 보고서 터미널은 필요 없습니다.
 
 완료 기준은 독립 증명 2개, 실행 비교 3개, 값 assertion 9/9 통과입니다.
 다른 작성자의 삭제 거절·롤백은 기기 관찰이며 세 번째 독립 증명이 아닙니다.
@@ -156,12 +164,19 @@ QR에 들어가는 공개 주소만 지정합니다. 앱은 HTTPS와 기존 USB 
 
 ## 결과 확인
 
-별도 WSL 터미널의 `report-server`에서:
+rc.4는 실행이 끝나면 **같은 터미널에** 케이스별 결과,
+독립 증명 수, 실행 비교 수, 값 assertion 통과 수를 자동 표시합니다.
+폰에서도 결과를 확인한 뒤 Ctrl+C로 서버를 종료하세요.
+`summarize-suites.mjs`와 `check-map.mjs`를 별도 터미널에서 실행할 필요가 없습니다.
+
+과거 보고서를 다시 볼 때만:
 
 ```bash
-node summarize-suites.mjs
-node check-map.mjs
+nightport report --session 세션_UUID
 ```
+
+이 명령과 자동 요약은 rc.4부터 제공됩니다. rc.3 사용자는 위 npm 명령으로 업데이트하세요.
+[설치부터 실행까지 통합하기](ONE-COMMAND.md)를 참고하세요.
 
 | 표시 | 의미 |
 |---|---|

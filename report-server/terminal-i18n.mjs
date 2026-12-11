@@ -11,6 +11,13 @@ export function languageArgs(args,env=process.env){
  return {args:rest,language:selected};
 }
 export const KO={
+ 'Install and run example':'설치하고 예제 실행',
+ 'Prepare verifier and BBoard, then show the USB QR':'검증기·BBoard 준비 후 USB QR 표시',
+ 'Android app':'Android 앱',
+ 'The signed release APK is already on the phone':'폰에 릴리스 APK가 이미 설치되어 있음',
+ 'Install release APK':'릴리스 APK 설치',
+ 'USB update only; never uninstall the existing app':'USB로 설치·업데이트하며 기존 앱을 삭제하지 않음',
+ 'Results appear here automatically. After checking the phone, press Ctrl+C.':'이 터미널에 결과가 자동 표시됩니다. 폰에서도 확인한 뒤 Ctrl+C로 종료하세요.',
  'One-time consumption':'널리파이어 1회 소비',
  'Nullifiers, replay rejection and recovery':'재소비·위조 거절과 실패 후 정상 소비',
  'Choose a number (q to cancel): ':'번호 선택 (q: 취소): ',

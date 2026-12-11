@@ -1,156 +1,132 @@
-# First PASS with the precompiled BBoard example
+# First PASS with NightPort
 
 English | [한국어](FIRST-PASS.ko.md)
 
-Use the same Android APK to post a message, reject deletion by another author,
-then let the original author delete it. No repository checkout, Rust, Compact
-compiler, wallet or on-chain transaction is needed for this example.
+Use CLI **0.6.1-rc.4** with the existing **rc.2 APK, verifier and BBoard example**.
+`quickstart` prepares the components, checks your environment and starts the QR
+session. Results appear in the same terminal. No repository checkout, Rust,
+Compact compiler, wallet or on-chain transaction is needed for the example.
 
 ## 1. Prepare the PC and phone
 
-- Linux x64 with Node.js 22+ and npm, curl, tar and sha256sum. Tested environment:
-  Ubuntu 24.04 on WSL, Node 22.23.5. Native Windows CLI execution is unsupported.
-- Android 11+ phone; release validation used Samsung SM-F731N. Other devices
-  need their own validation.
-- For USB: enable USB debugging, install Android platform-tools on Windows,
-  connect the phone and accept its debugging authorization prompt.
+- Linux x64 with Node.js 22+, npm and tar. Tested on Ubuntu 24.04 in WSL.
+- Android 11+ phone. Real-device validation used Samsung SM-F731N; other devices need their own validation.
+- For USB, install Android platform-tools, enable USB debugging, connect the phone and accept its authorization prompt.
 
-On Windows, enter your intended distribution from PowerShell. Use an existing
-Ubuntu 24.04 distribution; substitute its name if different:
+On Windows, select your intended WSL distribution in PowerShell:
 
 ```powershell
 wsl --list --verbose
 wsl -d Ubuntu-24.04
 ```
 
-Run all subsequent shell commands in that same Linux distribution. Check
-`node --version` and `npm --version` before continuing.
+Substitute your distribution's name. Run the remaining commands in that same
+Linux shell. Check `node --version` and `npm --version` before continuing.
+Node/WSL/platform-tools installation and ngrok authentication are prerequisites;
+NightPort does not install or configure those tools.
 
-Install the signed `nightport-0.6.1-rc.2.apk` from
-[the prerelease](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2)
-on the phone. Existing release installations need no reinstall. A debug-signed
-app cannot be updated with the release signing key; do not remove an existing
-app without first deciding whether to keep its local data.
-
-## 2. Install the CLI and native verifier
-
-CLI **0.6.1-rc.3** uses APK and verifier **0.6.1-rc.2**. The version difference
-is intentional: rc.3 updated npm packaging.
+## 2. Install or update the CLI
 
 ```bash
-npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.3
+npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.4
 cli="$HOME/nightport-cli-npm/node_modules/.bin/nightport"
 "$cli" --version
-mkdir -p "$HOME/nightport-downloads"
-cd "$HOME/nightport-downloads" || exit 1
-curl --fail --location --proto '=https' --proto-redir '=https' \
-  https://github.com/lejuho/NightPort/releases/download/v0.6.1-rc.2/verifier-release.json \
-  --output verifier-release.json
-"$cli" verifier install --manifest ./verifier-release.json
-"$cli" verifier status
 ```
 
-Expect CLI `0.6.1-rc.3` and an installed verifier. The installer checks the
-binary's size and SHA256 against the manifest; trust the source of that manifest.
-No Rust build or npm postinstall is involved.
+Expect `0.6.1-rc.4`. This updates the same prefix used for rc.3 without moving
+reports. If you installed globally, use
+`npm install --global nightport-verified-session@0.6.1-rc.4` and invoke `nightport`.
+The CLI comes from npm; the APK, verifier and example come from
+[GitHub Releases](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2).
+Installing npm alone does not install those components; the next command does.
 
-## 3. Unpack the example
+## 3. Prepare and run in one command
 
-Download the precompiled example and checksum from the same prerelease.
-Do not substitute GitHub's source-code archive. In the supplied archive,
-this guide is `README.md` and its Korean counterpart is `README.ko.md`.
+Stop any older NightPort QR server with Ctrl+C first.
+For a phone that already has the signed release APK:
 
 ```bash
-cd "$HOME/nightport-downloads" || exit 1
-curl --fail --location --proto '=https' --proto-redir '=https' \
-  https://github.com/lejuho/NightPort/releases/download/v0.6.1-rc.2/nightport-bboard-example-0.6.1-rc.2.tar.gz \
-  --output nightport-bboard-example-0.6.1-rc.2.tar.gz
-curl --fail --location --proto '=https' --proto-redir '=https' \
-  https://github.com/lejuho/NightPort/releases/download/v0.6.1-rc.2/nightport-bboard-example-0.6.1-rc.2.tar.gz.sha256 \
-  --output nightport-bboard-example-0.6.1-rc.2.tar.gz.sha256
-sha256sum --check nightport-bboard-example-0.6.1-rc.2.tar.gz.sha256 || exit 1
-# Use a new directory; do not merge with an earlier extraction.
-mkdir "$HOME/nightport-first-pass" || exit 1
-tar -xzf nightport-bboard-example-0.6.1-rc.2.tar.gz -C "$HOME/nightport-first-pass"
-cd "$HOME/nightport-first-pass/nightport-bboard-example" || exit 1
-sha256sum --check SHA256SUMS || exit 1
+"$cli" quickstart --usb
 ```
 
-The example contains only public test values, including dummy witness keys
-filled with `0x42` and `0x99`. `PROVENANCE.json` lists the files and hashes.
-Checksums detect changes; they do not authenticate an untrusted download source.
-
-## 4. Run and scan
-
-Stop any older NightPort QR server with Ctrl+C first. For USB:
+For a first APK installation or an explicit release update, use this instead:
 
 ```bash
-cli="$HOME/nightport-cli-npm/node_modules/.bin/nightport"
-unset NIGHTPORT_PUBLIC_ORIGIN
-"$cli" doctor --environment --transport usb
-"$cli" run --manifest ./bundle/manifest.json --usb
+"$cli" quickstart --usb --install-apk
 ```
 
-The runner discovers ADB and configures and checks `reverse tcp:8787 tcp:8787`.
-If discovery fails, set `NIGHTPORT_ADB` to the actual executable, for example
+This installs the verifier, downloads and hash-checks the public example,
+extracts it into a new directory, optionally installs the APK, checks the
+environment, configures ADB reverse and shows a QR. `--install-apk` uses
+`adb install -r`; it never uninstalls the existing app. A debug/release signing
+conflict stops installation for a manual decision about existing app data.
+
+For multiple phones add `--serial DEVICE_SERIAL`. If ADB discovery fails, set
+`NIGHTPORT_ADB` to its full executable path, for example
 `/mnt/c/Users/YOUR_WINDOWS_USER/AppData/Local/Android/Sdk/platform-tools/adb.exe`.
-For multiple phones add `--serial YOUR_DEVICE_SERIAL`. An `unauthorized` phone
-needs its on-device authorization prompt accepted before retrying.
+An unauthorized phone needs its on-device USB debugging prompt accepted.
 
-Open NightPort on the phone, scan the **new** QR and run the scenario. Keep the
-PC server and phone app open until all three cases finish. QR codes carry session
-access tokens, not the circuit files; do not share the QR publicly.
+The menu alternative is `"$cli" ui --lang en` → **Install and run example**.
+`"$cli" setup --usb` performs preparation only and prints the next run command.
 
-For wireless, install and authenticate ngrok **in the same WSL distribution**,
-then omit `--usb`. The runner starts ngrok. Alternatively provide
-`--origin https://YOUR_ACTIVE_TUNNEL_HOST` for an already-running HTTPS tunnel to
-port 8787. Keep the tunnel running; a changed URL needs a new session and QR.
+Wireless: install and authenticate ngrok in the same WSL distribution, then use
+`"$cli" quickstart --ngrok`. For an existing HTTPS tunnel to port 8787, use
+`"$cli" quickstart --origin https://YOUR_ACTIVE_TUNNEL_HOST`.
+`quickstart` defaults to USB; ordinary `run` without `--usb` or `--origin` starts ngrok.
 
-## 5. Confirm this session's PASS
+## 4. Scan and confirm your first PASS
 
-Open another terminal in the **same WSL distribution**:
+Open NightPort on the phone, scan the **new** QR and run the scenario.
+Keep the phone app and PC terminal open. The current terminal automatically shows:
+
+```text
+PASS — Session result <UUID>
+PASS post: PROOF VERIFIED / MATCH
+PASS other-take-down: EXPECTED REJECTION (device observation) / MATCH
+PASS author-take-down: PROOF VERIFIED / MATCH
+2 independent proofs · 3/3 execution matches · 9/9 value assertions
+```
+
+No second terminal or report scripts are required. The server stays running so
+that the phone can fetch its final result. Confirm completion on the phone, then
+press Ctrl+C. Failed or unfinished cases are shown as FAIL/INCOMPLETE, not PASS.
+
+To revisit a saved session later:
 
 ```bash
-cli="$HOME/nightport-cli-npm/node_modules/.bin/nightport"
 "$cli" history
-cd "$HOME/nightport-first-pass/nightport-bboard-example" || exit 1
-read -r -p 'UUID of the session you just ran: ' session
-node ./check-report.mjs "$session"
+"$cli" report --session YOUR_SESSION_UUID
 ```
 
-Expected: `PASS: 2 independent proofs, 3 execution matches, 9/9 value assertions`.
-The included checker exits nonzero for missing, incomplete or failing reports.
-It reads PC verification results; it does not run the verifier again. Select the
-new session, not a previous PASS.
+Reports are stored in `~/.local/state/nightport/reports/verified`. If you set
+`NIGHTPORT_DATA_DIR`, use the same value when reading past reports. The report
+command reads existing PC results; it does not independently verify proofs again.
 
-| Case | Required result |
-|---|---|
-| `post` | PROOF VERIFIED / MATCH |
-| `other-take-down` | EXPECTED REJECTION + ROLLBACK / MATCH |
-| `author-take-down` | PROOF VERIFIED / MATCH |
+## If you get stuck
 
-Reports default to `~/.local/state/nightport/reports/verified`. If you set
-`NIGHTPORT_DATA_DIR`, set it identically in both terminals. The checker also
-accepts an explicit `summary.json` path.
-
-For a failure, export diagnostics to a new file:
+Record the failing step, command/error, CLI and Node versions, Linux/WSL
+distribution, phone model/Android version, connection mode and session UUID.
+Once a session exists, export diagnostics to a new file:
 
 ```bash
-"$cli" diagnose --session "$session" --out "./diagnostics-$session.json"
+"$cli" diagnose --session YOUR_SESSION_UUID --out ./diagnostics.json
 ```
 
-Review it before sharing. Record the failing step, CLI version, Linux/WSL
-distribution, phone model/Android version and USB or wireless mode. If no report
-exists yet, record the CLI error instead. Download failures usually need a check
-of USB authorization/reverse forwarding, WSL localhost forwarding, or the active
-HTTPS origin. No new session appears in history until reports have been written.
+Review it before sharing. Do not share session QR codes/access tokens or real
+secrets. Before a session exists, send the command and error instead.
 
 Independent verification applies to the two successful call proofs. Expected
-rejection, rollback, execution/value comparisons and device metadata are device
-observations, not attestation or cryptographic binding of every reported value.
-No on-chain submission or universal Compact/device compatibility is claimed.
+rejection, rollback, value comparisons and device metadata are observations,
+not attestation or cryptographic binding of every reported value. No on-chain
+submission or universal Compact/device compatibility is claimed. The example
+uses public dummy witness keys filled with `0x42` and `0x99`.
 
-For your own compiled contracts, see
-[PROJECT-CLI.md](https://github.com/lejuho/NightPort/blob/feature/nightport-organized/PROJECT-CLI.md).
-Compiling your own contract requires the pinned Compact toolchain; running this
-precompiled example does not.
+The rc.4 local candidate completed real-device session
+`c3a7bc73-bd59-4b57-8f40-4ed4d3cad284` with 2 proofs, 3 matches and 9 assertions.
+This is maintainer validation; independent external-developer onboarding feedback
+is still needed.
+
+For your own contracts, see [PROJECT-CLI.md](PROJECT-CLI.md). Compiling your own
+contract requires the pinned Compact toolchain; running this example does not.
+The immutable rc.2 example archive includes an older manual installation guide;
+use this page for the current integrated workflow.

@@ -8,30 +8,32 @@ with Kuira/QuickJS, generate a proof on-device, then verify the call proof on th
 
 ## First PASS — no source build required
 
-Start with the [precompiled BBoard walkthrough](FIRST-PASS.md): install the CLI,
-APK and verifier, unpack the sample, scan a QR, then check the result using the
-script included in the sample. No Rust, Compact compiler or repository checkout
-is needed. Download the [example archive](https://github.com/lejuho/NightPort/releases/download/v0.6.1-rc.2/nightport-bboard-example-0.6.1-rc.2.tar.gz)
-and [SHA256 checksum](https://github.com/lejuho/NightPort/releases/download/v0.6.1-rc.2/nightport-bboard-example-0.6.1-rc.2.tar.gz.sha256),
-then follow the walkthrough.
+Install the CLI, then use `quickstart` to prepare the verifier and precompiled
+BBoard example, check the environment and show the QR. Results appear in the
+same terminal. No Rust, Compact compiler or repository checkout is needed.
+See the [first-PASS walkthrough](FIRST-PASS.md) for prerequisites and troubleshooting.
 
 | Component | Version / installation |
 |---|---|
-| npm CLI | `nightport-verified-session@0.6.1-rc.3` |
+| npm CLI | `nightport-verified-session@0.6.1-rc.4` |
 | Android APK and Linux x64 verifier | [v0.6.1-rc.2 prerelease](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2) |
 | PC | Node.js 22+, Linux x64; tested on Ubuntu 24.04 in WSL |
 | Phone | Android 11+; validated on Samsung SM-F731N |
 
-CLI rc.3 is a packaging update and intentionally uses APK/verifier rc.2.
+CLI rc.4 intentionally uses the existing APK, verifier and example from rc.2.
 In your intended WSL distribution (`wsl -d Ubuntu-24.04` from PowerShell):
 
 ```bash
-npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.3
+npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.4
 cli="$HOME/nightport-cli-npm/node_modules/.bin/nightport"
 "$cli" --version
+# First install: connect and authorize your USB phone.
+"$cli" quickstart --usb --install-apk
+# If the release APK is already installed, omit --install-apk.
 ```
 
-Continue with [verifier installation, sample extraction and first run](FIRST-PASS.md#2-install-the-cli-and-native-verifier).
+Scan the QR in NightPort and run the scenario. Confirm the result on the phone,
+then press Ctrl+C. No second terminal or separate report script is needed.
 BBoard passes when posting and owner deletion each have an independently verified
 proof, non-owner deletion is rejected with rollback, all three execution
 comparisons match, and all nine value assertions pass. The rejection is a device
@@ -39,9 +41,13 @@ observation, not a third independently verified proof. No on-chain submission.
 
 ## Connections
 
+`nightport setup` prepares the components without starting a session.
+`nightport report --session UUID` reads an older result. The guided menu also
+offers **Install and run example**. See [the integrated workflow](ONE-COMMAND.md).
+
 - USB: adb reverse forwards port 8787; the default session uses loopback HTTP.
-- Wireless: run ngrok in the same WSL environment as the server. Set
-  NIGHTPORT_PUBLIC_ORIGIN to the actual HTTPS origin before starting the server.
+- Wireless: install and authenticate ngrok in the same WSL environment, then use
+  `quickstart --ngrok`. For an existing HTTPS tunnel use `--origin https://host`.
   The QR preserves its session token, expiry and bundle hash. Child cases and
   report uploads stay on that origin. The release APK includes HTTPS support.
 - The server continues listening on 127.0.0.1. Public origin configuration changes

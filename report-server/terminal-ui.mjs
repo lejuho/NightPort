@@ -155,7 +155,7 @@ export async function launchUi(args=[]){
    if(/^[A-Za-z]:\\/.test(win))windowsProject=win;
  }
  if(parsed.language)banner();
- const options={rebuild:false};let own=0,command=null,project=null;
+ const options={rebuild:false};let own=0,command=null,project=null,quickstartArgs=null;
  const adb=windowsProject?'adb.exe':'adb';
  // Lines above a question. Outside the full-screen layout they are printed, then removed once answered.
  const report=async(title,lines,items)=>{
@@ -184,12 +184,16 @@ export async function launchUi(args=[]){
     return kept('Environment',distro);}},
   {run:async first=>{
     for(;;){
-      const action=await pick('What would you like to do?',[['Run a test','Pick a test and a connection'],['Check environment','Node, verifier, Compact, ADB and ngrok'],['View history','Past runs, diagnostics and comparison']],first);
+      const action=await pick('What would you like to do?',[['Run a test','Pick a test and a connection'],['Check environment','Node, verifier, Compact, ADB and ngrok'],['View history','Past runs, diagnostics and comparison'],...(process.platform==='win32'?[]:[['Install and run example','Prepare verifier and BBoard, then show the USB QR']])],first);
       if(action===0)return 0;
       if(action===2){const {browseHistory}=await import('./terminal-history.mjs');await browseHistory({report,busy,plain});continue;}
+      if(action===3){
+        let apk;try{apk=await pick('Android app',[['Use installed APK','The signed release APK is already on the phone'],['Install release APK','USB update only; never uninstall the existing app']]);}catch(e){if(e.message==='BACK')continue;throw e;}
+        quickstartArgs=['quickstart','--usb',...(apk===1?['--install-apk']:[]),'--lang',currentLanguage()];throw Error('QUICKSTART');
+      }
       // Not tied to one connection yet, so show what both USB and wireless need.
       for(;;){
-        const usb=await checking({transport:'usb',compile:true}),wireless=usb.error?usb:await checking({transport:'ngrok',compile:true});
+        const usb=await checking({transport:'usb',compile:!process.env.NIGHTPORT_PACKAGED}),wireless=usb.error?usb:await checking({transport:'ngrok',compile:!process.env.NIGHTPORT_PACKAGED});
         const lines=[...checkLines({...usb,checks:[...usb.checks,...wireless.checks.filter(c=>c.id==='ngrok')]}),'','ADB is only needed for USB, ngrok only for wireless.','Device authorization, ngrok login and proofs are checked when a session starts.'];
         let again;try{again=await report('Environment check',lines,[['Check again',''],['Back','']])===0;}catch(e){if(e.message!=='BACK')throw e;again=false;}
         if(!again)break;
@@ -253,10 +257,11 @@ export async function launchUi(args=[]){
       catch(e){done();try{await report('4 / 4  Review',['! '+t(e.message)],[['Back','']]);}catch(back){if(back.message!=='BACK')throw back;}throw Error('BACK');}
       done();
     }}}
- ],erase);}finally{screen?.close();}
+ ],erase);}catch(e){if(e.message!=='QUICKSTART')throw e;}finally{screen?.close();}
+ if(quickstartArgs){const {main}=await import('./project-cli.mjs');await main(quickstartArgs);return;}
  // The alternate screen is gone now; leave the answers in the normal scrollback.
  if(screen)for(const [label,value] of screen.summary())console.log(clipColumns(`  ✓ ${label}  ${value}`,width()));
  console.log(t('Environment checks run in the selected Linux/WSL shell before the tunnel and QR server start.'));
- console.log('\n'+t('Scan the session QR in NightPort. Keep this terminal open.')+'\n'+t('Ctrl+C stops the session. Proof results appear on the phone and in reports/verified.')+'\n');
+ console.log('\n'+t('Scan the session QR in NightPort. Keep this terminal open.')+'\n'+t('Results appear here automatically. After checking the phone, press Ctrl+C.')+'\n');
  process.exitCode=await run(command.exe,command.args,{cwd:root});
 }

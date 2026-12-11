@@ -7,6 +7,7 @@ import {Readable} from 'node:stream';
 import {once} from 'node:events';
 import {createSession,sha} from './server.mjs';
 import {validateManifest} from './manifest-validation.mjs';
+import {watchSessionReport} from './session-report.mjs';
 
 async function harness(t,ttlMs=60000,compare=false,multi=false,sequential=false) {
   const root=await mkdtemp(path.join(os.tmpdir(),'nightport-suite-'));const fixture=path.join(root,'fixture');await mkdir(fixture);
@@ -52,6 +53,9 @@ async function harness(t,ttlMs=60000,compare=false,multi=false,sequential=false)
 }
 test('suite completes isolated proof/rejection/proof cases and persists aggregate',async t=>{
   const h=await harness(t);const parent=await h.json(h.session.prefix+'/bundle');
+  const output=[];
+  const reporter=watchSessionReport(h.session,{intervalMs:100000,log:l=>output.push(l),onFailure:()=>assert.fail('Unexpected report failure')});
+  try {
   assert.equal((await h.request(h.session.prefix+'/start',{clientRunId:'11111111-1111-4111-8111-111111111111'})).status,200);
   assert.equal((await h.request(h.session.prefix+'/start',{clientRunId:'22222222-2222-4222-8222-222222222222'})).status,409);
   assert.equal(sha((await h.request(h.session.prefix+'/bundle')).bytes),h.session.bundleHash);
@@ -70,6 +74,11 @@ test('suite completes isolated proof/rejection/proof cases and persists aggregat
   assert.equal(saved.status,'PASS');assert.equal(saved.independentlyVerifiedProofs,2);
   assert.equal(h.inputs.length,2);assert.notEqual(h.inputs[0],h.inputs[1]);
   for(const c of saved.cases)assert.equal(JSON.parse(await readFile(path.join(h.session.sessionDir,c.resultPath),'utf8')).caseId,c.caseId);
+  await reporter.tick();assert.match(output[0],/PASS — Session result/);assert.match(output[0],/2 independent proofs/);
+  assert.match(output[0],/EXPECTED REJECTION/);
+  // The reporter must not close the HTTP server before the phone reads its result.
+  assert.equal((await h.json(h.session.prefix+'/summary')).status,'PASS');
+  }finally{await reporter.stop();}
 });
 test('cross-case uploads rejected and unexpected rejection cannot produce suite PASS',async t=>{
   const h=await harness(t);const parent=await h.json(h.session.prefix+'/bundle');const [a,b]=parent.suite.cases;

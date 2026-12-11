@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {CLI_VERSION} from '../report-server/version.mjs';
 const project=path.resolve(process.argv[2]??path.join(path.dirname(fileURLToPath(import.meta.url)),'..'));
 const out=path.resolve(process.argv[3]??'nightport-npm-candidate');
 await fs.mkdir(out); // Never replace an existing candidate.
@@ -13,7 +14,7 @@ function replace(s,a,b){if(s.split(a).length!==2)throw Error('Source changed; ca
 for(const name of await fs.readdir(path.join(project,'report-server'))){
  if(!name.endsWith('.mjs')||name.endsWith('.test.mjs')||/^(demo-|make-|check-|summarize-)/.test(name))continue;
  let s=await fs.readFile(path.join(project,'report-server',name),'utf8');
- if(name==='project-cli.mjs')s=s.replace('NightPort project CLI (local checkout; not published to npm)','NightPort CLI installation candidate 0.6.1-rc.3').replace('See PROJECT-CLI.md for schema, layout and limitations.','See the package README for scope and installation requirements.');
+ if(name==='project-cli.mjs')s=s.replace('See PROJECT-CLI.md for schema, layout and limitations.','See the package README for scope and installation requirements.');
  if(['diagnostics.mjs','performance.mjs','terminal-history.mjs'].includes(name))s=s.replaceAll("fileURLToPath(new URL('./reports/verified',import.meta.url))","(process.env.NIGHTPORT_REPORTS_DIR ?? fileURLToPath(new URL('./reports/verified',import.meta.url)))");
  if(name==='serve-verified.mjs')s=replace(s,"reportsDir: path.resolve('reports/verified')","reportsDir: path.resolve(process.env.NIGHTPORT_REPORTS_DIR ?? 'reports/verified')");
  if(name==='terminal-ui.mjs'){
@@ -32,7 +33,7 @@ runner=replace(runner,"{cwd:report,env,stdio,detached:true}","{cwd:process.env.N
 runner=replace(runner,"launch('node',['serve-verified.mjs',manifest,'8787'],'inherit')","launch(process.execPath,[path.join(report,'serve-verified.mjs'),manifest,'8787'],'inherit')");
 await fs.writeFile(path.join(stage,'scripts/dev-session.mjs'),runner.replaceAll('\r\n','\n'));
 const original=JSON.parse(await fs.readFile(path.join(project,'report-server/package.json'),'utf8'));
-await fs.writeFile(path.join(stage,'package.json'),JSON.stringify({name:'nightport-verified-session',version:'0.6.1-rc.3',private:false,type:'module',description:'Android Compact circuit proof sessions with independent PC verification',license:'Apache-2.0',repository:{type:'git',url:'git+https://github.com/lejuho/NightPort.git'},homepage:'https://github.com/lejuho/NightPort',bugs:{url:'https://github.com/lejuho/NightPort/issues'},keywords:['midnight','compact','android','zero-knowledge','testing'],publishConfig:{access:'public',tag:'next'},engines:{node:'>=22'},bin:{nightport:'bin/nightport.mjs'},files:['bin/','report-server/','scripts/','LICENSE','UPSTREAM-LICENSE','README.md'],dependencies:original.dependencies},null,2));
+await fs.writeFile(path.join(stage,'package.json'),JSON.stringify({name:'nightport-verified-session',version:CLI_VERSION,private:false,type:'module',description:'Android Compact circuit proof sessions with independent PC verification',license:'Apache-2.0',repository:{type:'git',url:'git+https://github.com/lejuho/NightPort.git'},homepage:'https://github.com/lejuho/NightPort',bugs:{url:'https://github.com/lejuho/NightPort/issues'},keywords:['midnight','compact','android','zero-knowledge','testing'],publishConfig:{access:'public',tag:'next'},engines:{node:'>=22'},bin:{nightport:'bin/nightport.mjs'},files:['bin/','report-server/','scripts/','LICENSE','UPSTREAM-LICENSE','README.md'],dependencies:original.dependencies},null,2));
 await fs.writeFile(path.join(stage,'bin/nightport.mjs'),`#!/usr/bin/env node
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -41,7 +42,7 @@ process.env.NIGHTPORT_PACKAGED='1';
 process.env.NIGHTPORT_DATA_DIR=path.resolve(process.env.NIGHTPORT_DATA_DIR??path.join(os.homedir(),'.local/state/nightport'));
 process.env.NIGHTPORT_REPORTS_DIR=path.join(process.env.NIGHTPORT_DATA_DIR,'reports/verified');
 try {
- if(process.argv.includes('--version'))console.log('0.6.1-rc.3');
+ if(process.argv.length===3&&process.argv[2]==='--version')console.log('${CLI_VERSION}');
  else {await fs.mkdir(process.env.NIGHTPORT_REPORTS_DIR,{recursive:true});const {main}=await import('../report-server/project-cli.mjs');await main(process.argv.slice(2));}
 }catch(e){console.error(e.message);process.exitCode=1;}
 `,{mode:0o755});

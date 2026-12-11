@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {CLI_VERSION} from './version.mjs';
 import {witnessScaffold,writeNewDrafts} from './witness-scaffold.mjs';
 import {constructorArity} from './initialization.mjs';
 import {splitCircuits} from './proof-circuits.mjs';
@@ -86,11 +87,14 @@ export async function packProject(opt) {
   }
   return prepareBundle(path.resolve(opt.managed),path.resolve(opt.tests),path.resolve(opt.out));
 }
-export const HELP=`NightPort project CLI (local checkout; not published to npm)
+export const HELP=`NightPort CLI
 
 nightport                         Guided launcher in interactive terminals
 nightport ui [--plain]             Choose test, USB/wireless and APK action
 nightport help <command>           Command-specific help
+nightport setup [--install-apk]     Install verifier/example and check USB setup
+nightport quickstart [--install-apk] Prepare and run the public BBoard example
+nightport report --session <UUID>   Read a saved result (live results are automatic)
 --lang en | --lang ko              English / 한국어 (or NIGHTPORT_LANG)
 
 nightport verifier install --manifest <release.json> [--asset <local-binary>]
@@ -113,9 +117,21 @@ pack only prepares artifacts; hashes, QR and reference execution are handled by 
 Current versions: Compact 0.31.0 / runtime 0.16.0 / Kuira 0.1.0-alpha05.
 See PROJECT-CLI.md for schema, layout and limitations.`;
 export async function main(args) {
+  if(args.length===1&&args[0]==='--version'){console.log(CLI_VERSION);return;}
   if(args[0]==='verifier'&&!args.includes('--help')){const {verifierCli}=await import('./verifier-install.mjs');await verifierCli(args.slice(1));return;}
   if((args[0]==='help'&&args[1]==='verifier')||(args[0]==='verifier'&&args.includes('--help'))){const {VERIFIER_HELP}=await import('./verifier-install.mjs');console.log(VERIFIER_HELP);return;}
   const locale=languageArgs(args);args=locale.args;language(locale.language??'en');
+  if(locale.language)process.env.NIGHTPORT_LANG=locale.language;
+  if(['setup','quickstart'].includes(args[0])) {
+    const {SETUP_HELP,setupCli}=await import('./setup.mjs');
+    if(args.includes('--help')||args.includes('-h'))console.log(SETUP_HELP);else await setupCli(args[0],args.slice(1),main);
+    return;
+  }
+  if(args[0]==='report') {
+    const {REPORT_HELP,reportCli}=await import('./session-report.mjs');
+    if(args.includes('--help')||args.includes('-h'))console.log(REPORT_HELP);else await reportCli(args.slice(1),locale.language??'en');
+    return;
+  }
   if(args[0]==='ui'||(args.length===0&&process.stdin.isTTY&&process.stdout.isTTY)) {
     const {launchUi}=await import('./terminal-ui.mjs');
     try {await launchUi([...(args[0]==='ui'?args.slice(1):[]),...(locale.language?['--lang',locale.language]:[])]);}catch(e){if(e.message==='CANCELLED'){console.log(t('Cancelled.'));return;}throw e;}
@@ -123,6 +139,8 @@ export async function main(args) {
   }
   if((args[0]==='help'&&args[1])||(args.length>1&&args.some(a=>a==='--help'||a==='-h'))) {
     const command=args[0]==='help'?args[1]:args[0];const {COMMAND_HELP}=await import('./terminal-ui.mjs');
+    if(['setup','quickstart'].includes(command)){const {SETUP_HELP}=await import('./setup.mjs');console.log(SETUP_HELP);return;}
+    if(command==='report'){const {REPORT_HELP}=await import('./session-report.mjs');console.log(REPORT_HELP);return;}
     if(command==='diagnose'){const {DIAGNOSE_HELP}=await import('./diagnostics.mjs');console.log(DIAGNOSE_HELP);return;}
     if(['history','compare'].includes(command)){const {PERFORMANCE_HELP}=await import('./performance.mjs');console.log(PERFORMANCE_HELP);return;}
     if(command==='doctor'){const {DOCTOR_HELP}=await import('./doctor.mjs');const {ENV_HELP}=await import('./environment-doctor.mjs');console.log(ENV_HELP+'\n\n'+DOCTOR_HELP);return;}

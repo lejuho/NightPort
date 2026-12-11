@@ -22,7 +22,25 @@
 메타데이터·파일 구조를 확인하고 init 초안을 편집하세요. inspect 성공은
 실행/증명 성공이나 생성자 호환성까지 보장하지 않습니다.
 
-## 설치: 개발 체크아웃에 명령어 연결
+## 설치: 공개 npm 패키지
+
+Node.js 22 이상, Linux x64 또는 WSL Ubuntu 24.04에서:
+
+```bash
+npm install --global nightport-verified-session@0.6.1-rc.4
+nightport --version
+```
+
+CLI rc.4는 APK·검증기 rc.2와 함께 사용합니다.
+[첫 PASS 가이드](FIRST-PASS.ko.md)에서 APK·검증기 설치를 이어가세요.
+홈 메뉴·기록 보기·내 컨트랙트 입력은 rc.3에도 포함돼 있습니다.
+자기 컨트랙트를 컴파일할 때만 Compact 0.31.0이 필요합니다.
+
+rc.4는 `quickstart`로 검증기·예제 준비·환경 검사·실행을 묶고,
+같은 터미널에 결과를 자동 표시합니다.
+[통합 실행 안내](ONE-COMMAND.md)를 참고하세요.
+
+## 소스 개발: 체크아웃에 명령어 연결
 
 WSL에서 NightPort 프로젝트의 report-server로 이동합니다.
 
@@ -32,10 +50,10 @@ npm link
 nightport --help
 ```
 
-`nightport`라는 bin을 현재 체크아웃에 연결합니다. npm 레지스트리에 배포한 패키지가
-아닙니다. 다른 개발자는 NightPort 저장소를 clone하고 위 명령을 실행합니다.
-APK, Compact 0.31.0, PC 네이티브 검증기, ngrok 설정은 별도로 필요합니다.
-이 npm 패키지만 복사하면 상위 `scripts/dev-session.mjs`가 없어 run이 동작하지 않습니다.
+위 `npm link`는 공개 배포본 대신 현재 소스에 명령을 연결하는 개발용 방법입니다.
+일반 사용자는 저장소를 clone할 필요 없이 위의 공개 npm 패키지를 설치하면 됩니다.
+소스로 개발할 때는 상위 `scripts/dev-session.mjs`도 필요하므로 report-server만
+따로 복사하지 마세요. 무선 ngrok 인증은 별도로 필요합니다.
 
 전역 명령 연결 권한이 없거나 기존 `nightport` 명령과 충돌하면 npm link 대신:
 

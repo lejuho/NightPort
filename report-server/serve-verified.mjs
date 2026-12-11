@@ -1,4 +1,5 @@
 import {resolveVerifier} from './verifier-install.mjs';
+import {watchSessionReport} from './session-report.mjs';
 import { publicOrigin, sessionPayload } from './public-origin.mjs';
 import path from 'node:path';
 import os from 'node:os';
@@ -14,7 +15,8 @@ try {
   await access(binary, constants.X_OK);
   const QRCode = (await import('qrcode')).default;
   const session = await createSession({ manifestPath: path.resolve(manifest), executable: path.resolve(binary), reportsDir: path.resolve('reports/verified') });
-  session.server.on('error', e => { console.error(e.message); process.exitCode = 1; });
+  const reporter = watchSessionReport(session,{lang:process.env.NIGHTPORT_LANG??'en'});
+  session.server.on('error', e => { console.error(e.message); process.exitCode = 1; clearTimeout(timer); void reporter.stop(); });
   session.server.listen(port, '127.0.0.1', async () => {
     try {
       const payload = sessionPayload(origin, session);
@@ -27,6 +29,7 @@ try {
     } catch (e) { console.error(e.message); session.server.close(); process.exitCode = 1; }
   });
   const timer = setTimeout(() => session.server.close(), Math.max(1, session.expiresAt - Date.now()));
-  session.server.on('close', () => clearTimeout(timer));
+  session.server.on('close', () => {clearTimeout(timer);void reporter.stop();});
   process.on('SIGINT', () => session.server.close());
+  process.on('SIGTERM', () => session.server.close());
 } catch (e) { console.error(e.message); process.exitCode = 1; }
