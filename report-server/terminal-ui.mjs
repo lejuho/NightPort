@@ -30,8 +30,10 @@ export const UI_HELP=`NightPort — mobile circuit tests
   nightport help                   Show all commands
   nightport help run               Show command-specific help
 
-The launcher runs built-in samples or an existing bundle/manifest.json.
-For your own compiled contract: inspect → init → edit tests → pack → run.
+The launcher finds compiled contracts, tests and bundle manifests under your folder.
+Choose a candidate, browse folders or type a path. Install and run example uses quickstart.
+Built-in sample compilation and APK builds require a source checkout.
+For your own contract: compile → inspect → init → edit tests → doctor → pack → run.
 USB needs an authorized Android device and ADB; no ngrok account is required.
 Wireless starts ngrok and requires existing ngrok authentication.
 Install NightPort on the phone once. Rebuild only when Android code changes.
@@ -211,9 +213,14 @@ export async function launchUi(args=[]){
     const [id,name]=FIXTURES[await pick('Choose a sample',FIXTURES.map(([,name,detail])=>[name,detail]))];options.fixture=id;
     return kept('Test',t('Built-in sample')+' · '+t(name));}},
   {when:()=>own===1,run:async()=>{
-    const entered=await ask('Manifest path');
-    const local=await fs.realpath(path.resolve(entered));const m=JSON.parse(await fs.readFile(local,'utf8'));
-    if(m.schema!==2||!Array.isArray(m.cases))throw Error('Expected a NightPort schema 2 bundle manifest');
+    const {pickPath}=await import('./terminal-files.mjs');
+    let local;
+    for(;;){
+      const chosen=await pickPath({ask,report,busy,plain},{title:'1 / 4  Test source',kind:'manifest'});
+      // A wrong file is reported here and another can be chosen, instead of ending the launcher.
+      try{local=await fs.realpath(chosen);const m=JSON.parse(await fs.readFile(local,'utf8'));if(m.schema!==2||!Array.isArray(m.cases))throw Error('Expected a NightPort schema 2 bundle manifest');break;}
+      catch(e){const problem=e.code==='ENOENT'?'File not found':e instanceof SyntaxError?'This file is not valid JSON':e.message;await report('1 / 4  Test source',['! '+t(problem),'',chosen],[['Choose another file','']]);}
+    }
     options.manifest=process.platform==='win32'?outputOf('wsl.exe',['-d',distro,'--exec','wslpath','-a',local.replaceAll('\\','/')]):local;
     return kept('Test',t('Existing bundle')+' · '+local);}},
   {run:async()=>{

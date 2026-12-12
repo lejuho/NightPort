@@ -1,10 +1,10 @@
 # NightPort report server
 
-CLI rc.4 runs compiled bundles on Android, receives results, verifies successful
+CLI rc.5 runs compiled bundles on Android, receives results, verifies successful
 call proofs with the native verifier and compares reported execution with the PC
 reference. It supports multi-case/multi-circuit bundles and sequential scenarios.
 Use [First PASS](../FIRST-PASS.md) for npm installation; this directory is source code.
-See [release status](../RELEASE-STATUS.md) for development-only TUI features.
+See [release status](../RELEASE-STATUS.md) for TUI version differences.
 
 ## Source execution
 
@@ -34,7 +34,7 @@ Sessions expire after 30 minutes. Use a new QR for a new run.
 
 ## Results and API
 
-rc.4 prints results in the same terminal. Keep the server alive until the phone
+rc.5 prints results in the same terminal. Keep the server alive until the phone
 receives its final result, then Ctrl+C. For a saved session:
 
 ```bash

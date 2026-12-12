@@ -17,6 +17,6 @@ The application ID remains com.kuiralabs.starter.counter. An installed debug-sig
 
 R8 stays disabled to preserve the tested runtime/bridge behavior. A release build does not make unsupported circuits compatible or attest device observations. Validate this newly signed APK with BBoard (2 proofs, 1 expected rejection, 3 comparisons, 9 assertions), and include the APK/certificate hashes in release notes.
 
-CLI rc.4 currently reuses the signed rc.2 APK and verifier; no Android release is needed for this CLI update. For a future full component release, stage intentionally versioned assets using scripts/stage-release.mjs (see [RELEASE.md](RELEASE.md)). Public publishing remains a separate step. Check licensing and dependency notices before distribution.
+CLI rc.5 currently reuses the signed rc.2 APK and verifier; no Android release is needed for this CLI update. For a future full component release, stage intentionally versioned assets using scripts/stage-release.mjs (see [RELEASE.md](RELEASE.md)). Public publishing remains a separate step. Check licensing and dependency notices before distribution.
 
 한국어: 키 생성은 한 번만 실행하고 서명키를 안전하게 백업하세요. 기존 디버그 앱과 서명이 달라 덮어쓰기 설치는 불가능합니다. 앱을 자동 삭제하지 않습니다. 새 서명 APK에서 실제 증명 검증을 다시 수행한 뒤 배포하세요.

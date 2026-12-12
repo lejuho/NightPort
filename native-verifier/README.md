@@ -1,7 +1,7 @@
 # NightPort 독립 호출 증명 검증기
 
 현재 검증기는 counter 전용이 아닙니다. manifest에서 선택한 회로와 PC 검증 키를
-사용합니다. 배포 조합은 CLI rc.4 + Linux x64 검증기 rc.2이며,
+사용합니다. 배포 조합은 CLI rc.5 + Linux x64 검증기 rc.2이며,
 [첫 PASS](../FIRST-PASS.ko.md)의 `quickstart`는 빌드 없이 검증기를 설치합니다.
 [배포 상태와 실기기 검증](../RELEASE-STATUS.md)을 참고하세요.
 

@@ -1,6 +1,6 @@
 # NightPort
 
-> [Published rc.4 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
+> [Published rc.5 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
 
 English | [한국어](README.ko.md)
 
@@ -17,20 +17,18 @@ See the [first-PASS walkthrough](FIRST-PASS.md) for prerequisites and troublesho
 
 | Component | Version / installation |
 |---|---|
-| npm CLI | `nightport-verified-session@0.6.1-rc.4` |
+| npm CLI | `nightport-verified-session@0.6.1-rc.5` |
 | Android APK and Linux x64 verifier | [v0.6.1-rc.2 prerelease](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2) |
 | PC | Node.js 22+, Linux x64; tested on Ubuntu 24.04 in WSL |
 | Phone | Android 11+; validated on Samsung SM-F731N |
 
-CLI rc.4 intentionally uses the existing APK, verifier and example from rc.2.
+CLI rc.5 intentionally uses the existing APK, verifier and example from rc.2.
 In your intended WSL distribution (`wsl -d Ubuntu-24.04` from PowerShell):
 
 ```bash
-npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.4
-cli="$HOME/nightport-cli-npm/node_modules/.bin/nightport"
-"$cli" --version
-# First install: connect and authorize your USB phone.
-"$cli" quickstart --usb --install-apk
+npm install --global nightport-verified-session@0.6.1-rc.5
+nightport --version
+nightport quickstart --usb --install-apk
 # If the release APK is already installed, omit --install-apk.
 ```
 
@@ -57,6 +55,32 @@ offers **Install and run example**. See [the integrated workflow](ONE-COMMAND.md
 
 The [first-PASS guide](FIRST-PASS.md) covers USB, wireless and report commands.
 For your own compiled contracts, continue with [the project CLI guide](PROJECT-CLI.md).
+
+## Your project: paths and commands
+
+```bash
+nightport ui --lang en
+```
+
+rc.5 discovers compiled folders, tests and bundle manifests under your current
+folder. Select a candidate, browse folders or type a path. rc.4 only offers typed
+paths. Test inputs, witness logic and expected values still need editing.
+
+For a command-line workflow, install Compact 0.31.0 first, then:
+
+```bash
+nightport compile --source contracts/counter.compact --managed build/counter
+nightport inspect --managed ./build/counter
+nightport init --managed ./build/counter --tests ./test/mobile.json
+# Edit TODO inputs, witnesses, initialization and expected results.
+nightport doctor --managed ./build/counter --tests ./test/mobile.json
+nightport pack --managed ./build/counter --tests ./test/mobile.json --out ./mobile-bundle
+nightport run --manifest ./mobile-bundle/manifest.json --usb
+```
+
+`compile` calls the installed pinned compiler; it does not install it. Compilation
+and packing require new output directories. Skip compilation for existing artifacts.
+No `node script.mjs` commands are required for the ordinary user workflow.
 
 ## Scope
 

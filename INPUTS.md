@@ -1,6 +1,6 @@
 # NightPort 입력과 witness
 
-CLI rc.4와 APK·검증기 rc.2에서 사용하는 입력 안내입니다.
+CLI rc.5와 APK·검증기 rc.2에서 사용하는 입력 안내입니다.
 [설치](FIRST-PASS.ko.md) · [전체 프로젝트 흐름](PROJECT-CLI.md) · [배포 상태](RELEASE-STATUS.md)
 
 정수는 정밀도 손실을 막기 위해 10진 문자열로 전달합니다. 예를 들어 `add(amount)`가

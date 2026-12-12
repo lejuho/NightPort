@@ -1,6 +1,6 @@
 # 같은 APK로 번들 교체
 
-현재 CLI rc.4 + APK·검증기 rc.2는 manifest의 컨트랙트·회로를 읽어 실행합니다.
+현재 CLI rc.5 + APK·검증기 rc.2는 manifest의 컨트랙트·회로를 읽어 실행합니다.
 지원되는 다른 번들을 시험할 때 APK를 다시 빌드하지 않습니다.
 [설치](FIRST-PASS.ko.md) · [지원 범위](PROJECT-CLI.md) · [배포 상태](RELEASE-STATUS.md)
 

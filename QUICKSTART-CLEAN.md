@@ -3,7 +3,7 @@
 [한국어와 전체 명령](QUICKSTART-CLEAN.ko.md)
 
 This is a maintainer source-build reproduction, not the npm installation path.
-Use [First PASS](FIRST-PASS.md) for CLI rc.4 with prebuilt rc.2 components. This
+Use [First PASS](FIRST-PASS.md) for CLI rc.5 with prebuilt rc.2 components. This
 procedure uses the existing phone APK and Windows ADB, not a reproducible Android
 build. Every reproduction needs its own new session; see [release evidence](RELEASE-STATUS.md).
 

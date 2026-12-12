@@ -1,8 +1,8 @@
 # Sequential state scenarios (v1)
 
-> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> Current baseline: CLI rc.5 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
 > [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
-> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> regression tools, not npm commands. rc.5 displays results in the running terminal;
 > confirm the phone result, then Ctrl+C. Additional checkers are optional and may
 > test fixture-specific properties beyond the summary. Rebuild binaries only when
 > changing their source; the released components already contain this support.

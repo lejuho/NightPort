@@ -1,10 +1,10 @@
 # NightPort 첫 PASS: 설치부터 결과까지 한 터미널에서
 
-> [Published rc.4 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
+> [Published rc.5 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
 
 [English](FIRST-PASS.md) | 한국어
 
-CLI **0.6.1-rc.4**와 기존 **rc.2 APK·검증기·BBoard 예제**를 함께 사용합니다.
+CLI **0.6.1-rc.5**와 기존 **rc.2 APK·검증기·BBoard 예제**를 함께 사용합니다.
 `quickstart`가 설치 준비·환경 점검·QR 실행을 이어서 수행하고, 결과는 같은 터미널에
 자동 표시합니다. 예제 실행에는 저장소·Rust·Compact 컴파일러·지갑이 필요 없습니다.
 
@@ -28,13 +28,13 @@ Node·WSL·platform-tools 설치와 ngrok 인증은 사전 준비 항목입니�
 ## 2. CLI 설치 또는 업데이트
 
 ```bash
-npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.4
+npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.5
 cli="$HOME/nightport-cli-npm/node_modules/.bin/nightport"
 "$cli" --version
 ```
 
-`0.6.1-rc.4`가 나와야 합니다. 기존 rc.3과 같은 prefix에 업데이트해도 보고서는 유지됩니다.
-전역 설치를 사용한다면 `npm install --global nightport-verified-session@0.6.1-rc.4` 후
+`0.6.1-rc.5`가 나와야 합니다. 기존 rc.3과 같은 prefix에 업데이트해도 보고서는 유지됩니다.
+전역 설치를 사용한다면 `npm install --global nightport-verified-session@0.6.1-rc.5` 후
 `nightport`로 실행할 수 있습니다.
 
 CLI는 npm에서, APK·검증기·예제는

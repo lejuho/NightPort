@@ -104,6 +104,7 @@ nightport history [--reports <reports/verified>] [--json]
 nightport compare --baseline <session-id[,id...]> --candidate <session-id[,id...]> [--json]
 nightport doctor --environment [--transport usb|ngrok|origin] [--compile] [--json]
 nightport doctor --managed <compiled-directory> --tests <tests.json> [--json]
+nightport compile --source <contract.compact> --managed <new-output-directory>
 nightport inspect --managed <compiled-directory>
 nightport init --managed <compiled-directory> --tests <new-tests.json> [--name demo] [--circuit name] [--witness-module <new-witnesses.mjs>]
 nightport pack --managed <compiled-directory> --tests <tests.json> --out <new-bundle-directory>
@@ -122,6 +123,7 @@ export async function main(args) {
   if((args[0]==='help'&&args[1]==='verifier')||(args[0]==='verifier'&&args.includes('--help'))){const {VERIFIER_HELP}=await import('./verifier-install.mjs');console.log(VERIFIER_HELP);return;}
   const locale=languageArgs(args);args=locale.args;language(locale.language??'en');
   if(locale.language)process.env.NIGHTPORT_LANG=locale.language;
+  if(args[0]==='compile'||(args[0]==='help'&&args[1]==='compile')){const {COMPILE_HELP,compileCli}=await import('./compile.mjs');if(args[0]==='help'||args.includes('--help')||args.includes('-h'))console.log(COMPILE_HELP);else await compileCli(args.slice(1));return;}
   if(['setup','quickstart'].includes(args[0])) {
     const {SETUP_HELP,setupCli}=await import('./setup.mjs');
     if(args.includes('--help')||args.includes('-h'))console.log(SETUP_HELP);else await setupCli(args[0],args.slice(1),main);

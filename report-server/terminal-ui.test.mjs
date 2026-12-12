@@ -109,9 +109,9 @@ test('my-contract flow: retry a bad folder, draft, blocked check, then ready wit
  assert.deepEqual(doctorLines({checks:[{id:'a',status:'PASS',detail:'x'},{id:'case-0',status:'FAIL',detail:'Unknown circuit: z'},{id:'b',status:'PASS',detail:'y'}]}),['! case-0: Unknown circuit: z','✓ Checks passed: 2']);
  const bad=path.resolve('/bad'),good=path.resolve('/good'),tests=path.resolve('/work/tests.json');
  const answers=['/bad','/good','/work/tests.json'],screens=[],calls=[];let doctors=0;
- const picks=[0,0,0,0]; // enter another folder, create a draft, check again, continue
+ const picks=[1,0,1,0,1,0,0]; // type a path, choose another folder, type a path, create a draft, type a path, check again, continue
  const ui={plain:false,busy:()=>()=>{},ask:async()=>answers.shift(),report:async(title,lines,items)=>{screens.push({lines,items:items.map(i=>i[0])});return picks.shift();}};
- const api={inspectManaged:async p=>{if(p===bad)throw Error('Unsupported artifact: x');return info;},
+ const api={files:{find:async()=>[]},inspectManaged:async p=>{if(p===bad)throw Error('Unsupported artifact: x');return info;},
   initTests:async o=>{calls.push(o);return {tests:o.tests,cases:1,needsEditing:true};},
   doctor:async()=>({status:doctors++?'READY_FOR_DEVICE_TEST':'BLOCKED',checks:[{id:'case-0',status:doctors>1?'PASS':'FAIL',detail:'Unsupported argument kind'}]})};
  const result=await prepareContract(ui,api);
@@ -120,9 +120,17 @@ test('my-contract flow: retry a bad folder, draft, blocked check, then ready wit
  assert.match(path.basename(result.out),/^nightport-bundle-\d{8}-\d{6}$/);
  assert.deepEqual(calls,[{managed:good,tests}]);
  assert.equal(answers.length,0);assert.equal(doctors,2);
- assert.ok(screens[0].lines[0].startsWith('! Unsupported artifact'));
- assert.deepEqual(screens[2].items,['Check again','Back']);assert.ok(screens[2].lines.some(l=>l.includes('replace every TODO')));
- assert.deepEqual(screens[3].items,['Continue','Check again']);assert.ok(screens[3].lines.some(l=>l.includes('Static check only')));
+ assert.deepEqual(screens[0].items,['Browse folders','Type a path']);assert.ok(screens[1].lines[0].startsWith('! Unsupported artifact'));
+ assert.deepEqual(screens[5].items,['Check again','Back']);assert.ok(screens[5].lines.some(l=>l.includes('replace every TODO')));
+ assert.deepEqual(screens[6].items,['Continue','Check again']);assert.ok(screens[6].lines.some(l=>l.includes('Static check only')));
  // Esc on the first question leaves the flow.
- await assert.rejects(prepareContract({...ui,ask:async()=>{throw Error('BACK');}},api),/BACK/);
+ await assert.rejects(prepareContract({...ui,report:async()=>{throw Error('BACK');}},api),/BACK/);
+});
+
+
+test('Korean help exposes integrated commands and published package support',async()=>{
+ const {KO_HELP}=await import('./terminal-i18n.mjs');
+ for(const command of ['setup','quickstart','report','history','diagnose','doctor','compile','verifier'])assert.ok(KO_HELP.help.includes('nightport '+command));
+ assert.ok(!KO_HELP.help.includes('npm에 배포된 패키지가 아닙니다'));
+ assert.ok(!KO_HELP.run.includes('설정이 별도로 필요'));
 });

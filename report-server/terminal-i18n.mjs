@@ -36,6 +36,20 @@ export const KO={
  'Check environment':'환경 점검', 'Node, verifier, Compact, ADB and ngrok':'Node·검증기·Compact·ADB·ngrok',
  'Environment check':'환경 점검', 'Checking the environment…':'환경을 점검하는 중…',
  'Back':'이전',
+ 'Looking in this folder…':'이 폴더에서 찾는 중…',
+ 'Compiled contracts found under this folder':'이 폴더 아래에서 찾은 컴파일 결과', 'No compiled contract was found under this folder.':'이 폴더 아래에서 컴파일 결과를 찾지 못했습니다.',
+ 'Test files found under this folder':'이 폴더 아래에서 찾은 테스트 파일', 'No NightPort test file was found under this folder.':'이 폴더 아래에서 NightPort 테스트 파일을 찾지 못했습니다.',
+ 'Bundles found under this folder':'이 폴더 아래에서 찾은 번들', 'No bundle manifest was found under this folder.':'이 폴더 아래에서 번들 manifest를 찾지 못했습니다.',
+ 'Browse folders':'폴더 탐색', 'Create {name}':'{name} 만들기',
+ 'Type a path':'경로 직접 입력',
+ 'More':'더 보기', 'Previous':'앞 목록',
+ 'Use this folder':'이 폴더 사용', '../':'../', 'Parent folder':'상위 폴더',
+ 'compiled contract':'컴파일 결과', 'NightPort tests':'NightPort 테스트', 'bundle manifest':'번들 manifest',
+ 'A compiled contract folder contains compiler/contract-info.json.':'컴파일 결과 폴더에는 compiler/contract-info.json이 있습니다.',
+ 'Choose a .json file with schema 1 test cases.':'schema 1 테스트 케이스가 든 .json 파일을 고르세요.',
+ 'Choose the manifest.json inside a packed bundle.':'번들 폴더 안의 manifest.json을 고르세요.',
+ 'Choose another folder':'다른 폴더 선택', 'Choose another file':'다른 파일 선택',
+ 'File not found':'파일을 찾을 수 없습니다', 'This file is not valid JSON':'올바른 JSON 파일이 아닙니다',
  'My compiled contract':'내 컨트랙트', 'Check it, write tests and pack it here':'점검, 테스트 작성, 번들 만들기까지',
  'Compiled contract folder':'컴파일 결과 폴더(managed) 경로', 'Reading the compiled contract…':'컴파일 결과를 읽는 중…',
  'Enter another folder':'다른 폴더 입력', 'none':'없음', 'Proof circuits':'증명 회로', 'Witnesses':'witness',
@@ -154,7 +168,18 @@ export const KO_HELP={
 nightport                         대화형 터미널에서 선택형 실행기 열기
 nightport ui [--plain]             메뉴로 테스트·USB/무선·APK 작업 선택
 nightport help <command>           명령별 도움말
+nightport setup [--install-apk]     검증기·예제 준비 및 환경 점검
+nightport quickstart [--install-apk] 준비 후 예제 QR 실행
+nightport report --session <UUID>   저장된 결과 조회 (실행 결과는 자동 표시)
+nightport history                  실행 기록
+nightport diagnose --session <UUID> --out <새_진단.json>
+nightport compare --baseline <UUID> --candidate <UUID>
+nightport doctor --environment [--transport usb|ngrok|origin]
+nightport doctor --managed <산출물_폴더> --tests <tests.json>
+nightport verifier install --manifest <release.json>
+nightport verifier status
 
+nightport compile --source <contract.compact> --managed <새_산출물_폴더>
 nightport inspect --managed <컴파일_산출물_폴더>
 nightport init --managed <산출물_폴더> --tests <새_tests.json> [--name demo] [--circuit 회로명]
 nightport pack --managed <산출물_폴더> --tests <tests.json> --out <새_번들_폴더>
@@ -165,10 +190,10 @@ nightport run --managed <산출물_폴더> --tests <tests.json> --out <새_번�
 NIGHTPORT_LANG=ko                  환경변수로 기본 언어 지정
 
 경로는 현재 작업 폴더 기준입니다. run은 Linux/WSL에서 실행합니다.
-기본 연결은 ngrok입니다. 안내에 따라 USB를 설정하려면 nightport ui를 사용하세요.
+run의 기본 연결은 ngrok, quickstart의 기본은 USB입니다. --usb는 ADB reverse를 자동 설정합니다.
 init/pack은 기존 출력을 덮어쓰지 않습니다. TODO 입력값은 직접 편집해야 합니다.
 버전: Compact 0.31.0 / runtime 0.16.0 / Kuira 0.1.0-alpha05.
-로컬 체크아웃용 CLI이며 npm에 배포된 패키지가 아닙니다.
+npm CLI와 소스 CLI에서 사용할 수 있습니다. 내장 fixture·APK 빌드는 소스 체크아웃 전용입니다.
 `,
  ui:`NightPort 선택형 실행기
 
@@ -177,17 +202,18 @@ nightport ui --lang ko             한국어로 바로 시작
 nightport ui --lang en             영어로 바로 시작
 nightport ui --plain --lang ko     방향키 대신 번호로 선택
 
-내장 샘플 또는 기존 manifest.json → USB/ngrok/HTTPS → APK 작업 → 실행 확인
+기존 번들 또는 내 컨트랙트 → 파일 찾기/폴더 탐색/직접 입력 → USB/ngrok/HTTPS → 실행 확인
+설치하고 예제 실행은 quickstart로 연결합니다. 내장 샘플·APK 빌드는 소스 실행 전용입니다.
 USB: 인증된 Android 기기와 ADB가 필요하며 ngrok 계정은 필요 없습니다.
 무선: 선택한 WSL 배포판에 ngrok 인증이 설정돼 있어야 합니다.
 컨트랙트·테스트만 바뀌면 APK를 재설치하지 않아도 됩니다.
-원하는 프로젝트는 inspect → init → 입력값 편집 → pack으로 번들을 준비하세요.
+원하는 프로젝트는 compile → inspect → init → 입력값 편집 → doctor → pack으로 준비하거나 내 컨트랙트 메뉴에서 경로를 고르세요.
 검증은 로컬에서 수행하며 온체인으로 제출하지 않습니다.
 메뉴·도움말만 언어가 바뀝니다. 하위 도구의 원본 로그는 그대로 표시합니다.`,
  inspect:'nightport inspect --managed <컴파일_산출물_폴더>\n지원하는 컴파일러 메타데이터와 파일을 확인합니다. 회로를 실행하지는 않습니다.',
  init:'nightport init --managed <산출물_폴더> --tests <새_tests.json> [--name demo] [--circuit 회로명] [--witness-module <새_witnesses.mjs>]\n테스트 설정과 선택적으로 witness 구현 골격을 생성합니다. TODO와 미구현 함수를 채운 뒤 doctor로 확인하세요. 기존 파일은 덮어쓰지 않습니다.',
  pack:'nightport pack --managed <산출물_폴더> --tests <tests.json> --out <새_번들_폴더>\n컴파일 산출물과 테스트 설정을 묶습니다. 증명 생성·검증은 수행하지 않습니다.',
- run:'nightport run --manifest <번들/manifest.json> [--usb | --origin https://host]\nnightport run --managed <산출물_폴더> --tests <tests.json> --out <새_번들_폴더> [--usb | --origin https://host]\nLinux/WSL에서 실행합니다. 기본 연결은 ngrok입니다.\n직접 --usb를 사용하면 adb reverse tcp:8787 tcp:8787 설정이 별도로 필요합니다.\n자동 USB 설정과 선택형 안내는 nightport ui를 사용하세요.'
+ run:'nightport run --manifest <번들/manifest.json> [--usb | --origin https://host]\nnightport run --managed <산출물_폴더> --tests <tests.json> --out <새_번들_폴더> [--usb | --origin https://host]\nLinux/WSL에서 실행합니다. 기본 연결은 ngrok입니다.\n--usb는 ADB 검색·기기 선택·reverse 설정을 자동 처리합니다.\n자동 USB 설정과 선택형 안내는 nightport ui를 사용하세요.'
 };
 export function helpText(topic,fallback){return current==='ko'?(KO_HELP[topic]??fallback):fallback;}
 // Hangul/CJK occupy two terminal columns. Keep menu redraws on one physical line.

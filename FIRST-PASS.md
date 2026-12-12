@@ -1,10 +1,10 @@
 # First PASS with NightPort
 
-> [Published rc.4 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
+> [Published rc.5 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
 
 English | [한국어](FIRST-PASS.ko.md)
 
-Use CLI **0.6.1-rc.4** with the existing **rc.2 APK, verifier and BBoard example**.
+Use CLI **0.6.1-rc.5** with the existing **rc.2 APK, verifier and BBoard example**.
 `quickstart` prepares the components, checks your environment and starts the QR
 session. Results appear in the same terminal. No repository checkout, Rust,
 Compact compiler, wallet or on-chain transaction is needed for the example.
@@ -30,14 +30,14 @@ NightPort does not install or configure those tools.
 ## 2. Install or update the CLI
 
 ```bash
-npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.4
+npm install --prefix "$HOME/nightport-cli-npm" --ignore-scripts nightport-verified-session@0.6.1-rc.5
 cli="$HOME/nightport-cli-npm/node_modules/.bin/nightport"
 "$cli" --version
 ```
 
-Expect `0.6.1-rc.4`. This updates the same prefix used for rc.3 without moving
+Expect `0.6.1-rc.5`. This updates the same prefix used for rc.3 without moving
 reports. If you installed globally, use
-`npm install --global nightport-verified-session@0.6.1-rc.4` and invoke `nightport`.
+`npm install --global nightport-verified-session@0.6.1-rc.5` and invoke `nightport`.
 The CLI comes from npm; the APK, verifier and example come from
 [GitHub Releases](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2).
 Installing npm alone does not install those components; the next command does.

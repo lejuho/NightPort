@@ -16,4 +16,4 @@ Environment checks are separate from the existing project doctor. Project doctor
 
 실제 사용하는 WSL 배포판에서 실행하세요. --compile 없이 기존 번들을 실행하면 Compact는 필수가 아닙니다. 검사 통과는 준비물 확인이며 실행 성공 보장이 아닙니다. Node가 아예 없으면 CLI 자체를 실행할 수 없으므로 먼저 Node를 설치해야 합니다.
 
-rc.4 BBoard USB 검증 결과는 [배포 상태](RELEASE-STATUS.md)를 참고하세요. 새 환경에서는 해당 환경의 새 세션으로 확인합니다. 별도 프로젝트의 실제 산출물·설정 경로로 프로젝트 doctor → pack → run → 폰 QR 스캔 → history/diagnose 순서를 확인하세요. 기존 보고서 PASS를 새 환경 재현 성공으로 간주하지 마세요.
+rc.5 BBoard USB 검증 결과는 [배포 상태](RELEASE-STATUS.md)를 참고하세요. 새 환경에서는 해당 환경의 새 세션으로 확인합니다. 별도 프로젝트의 실제 산출물·설정 경로로 프로젝트 doctor → pack → run → 폰 QR 스캔 → history/diagnose 순서를 확인하세요. 기존 보고서 PASS를 새 환경 재현 성공으로 간주하지 마세요.

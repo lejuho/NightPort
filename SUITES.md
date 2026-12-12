@@ -19,7 +19,7 @@
 nightport run --manifest ./mobile-bundle/manifest.json --usb
 ```
 
-rc.4는 같은 터미널에 결과를 표시합니다. 폰에서도 완료를 확인한 뒤 Ctrl+C로 종료하세요.
+rc.5는 같은 터미널에 결과를 표시합니다. 폰에서도 완료를 확인한 뒤 Ctrl+C로 종료하세요.
 과거 결과는 `nightport report --session UUID`로 확인합니다. npm 기본 저장 위치는
 `~/.local/state/nightport/reports/verified`, 소스 런처는 `report-server/reports/verified`입니다.
 

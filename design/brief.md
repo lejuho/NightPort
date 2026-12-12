@@ -1,7 +1,7 @@
 # brief — NightPort
 
 > 디자인·구현 기록입니다. 배포 여부는 [RELEASE-STATUS.md](../RELEASE-STATUS.md)를 따릅니다.
-> 홈·기록·내 컨트랙트·통합 설치는 rc.4에 포함됩니다. 경로 자동 찾기·폴더 탐색은 미배포입니다.
+> 홈·기록·내 컨트랙트·통합 설치는 rc.5에 포함됩니다. 경로 자동 찾기·폴더 탐색은 rc.5에 포함됩니다.
 
 
 - 매체: TUI(`nightport ui`), Android 앱(`MainActivity`)

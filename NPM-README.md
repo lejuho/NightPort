@@ -2,17 +2,17 @@
 
 Run compiled Midnight Compact circuit test bundles on Android, generate proofs on the phone, and independently verify the submitted proofs on a PC.
 
-This CLI release candidate is **0.6.1-rc.4**. It uses the **v0.6.1-rc.2 Android APK, Linux verifier and example** from [GitHub Releases](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2). No APK rebuild is required.
+This CLI release candidate is **0.6.1-rc.5**. It uses the **v0.6.1-rc.2 Android APK, Linux verifier and example** from [GitHub Releases](https://github.com/lejuho/NightPort/releases/tag/v0.6.1-rc.2). No APK rebuild is required.
 
 For your first session, follow the [precompiled BBoard walkthrough](https://github.com/lejuho/NightPort/blob/feature/nightport-organized/FIRST-PASS.md).
 It covers installation through 2 independently verified proofs, 3 execution
 matches and 9/9 value assertions without Rust, Compact or a source checkout.
 `quickstart` downloads and hash-checks the sample automatically.
 
-Repository updates and unshipped path-picker features are tracked in the
+Version differences are tracked in the
 [release status](https://github.com/lejuho/NightPort/blob/feature/nightport-organized/RELEASE-STATUS.md).
-Published rc.4 accepts typed/pasted paths; automatic candidates and folder browsing
-are development-only. Updating this repository file does not replace the README
+rc.5 includes automatic path candidates, folder browsing and typed/pasted paths.
+`nightport compile` wraps the separately installed Compact 0.31.0 compiler. Updating this repository file does not replace the README
 inside an already-published package.
 
 ## Requirements
@@ -26,7 +26,7 @@ inside an already-published package.
 ## Install
 
 ```sh
-npm install --global nightport-verified-session@0.6.1-rc.4
+npm install --global nightport-verified-session@0.6.1-rc.5
 nightport --version
 ```
 
@@ -52,7 +52,7 @@ decision. Node/WSL/platform-tools installation and ngrok login remain prerequisi
 The same flow is available under **Install and run example** in `nightport ui`.
 
 For npm installations without global write permissions, use the prefix-based
-installation in the linked first-PASS guide. Existing rc.3 users can install rc.4
+installation in the linked first-PASS guide. Existing rc.3 users can install rc.5
 at the same prefix; reports remain in the shared NightPort data directory.
 
 ## Optional manual installation
@@ -89,9 +89,11 @@ Scan the QR code with the Android app. Keep the CLI running until verification f
 
 ## Prepare external compiled contracts
 
-Replace these example paths with your own existing artifacts:
+Use your project paths. Install Compact 0.31.0 before compile; skip that command
+if you already have compiled artifacts. Compiler and bundle output directories must be new:
 
 ```sh
+nightport compile --source ./contracts/my-contract.compact --managed ./managed/my-contract
 nightport inspect --managed ./managed/my-contract
 nightport init --managed ./managed/my-contract --tests ./mobile-tests.json --name my-contract
 # Edit TODO inputs and witness definitions before continuing.

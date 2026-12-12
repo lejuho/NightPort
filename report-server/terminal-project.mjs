@@ -1,10 +1,9 @@
 // "My compiled contract" in `nightport ui`: inspect → test draft or existing tests → static check → ready to pack.
 // Same functions as `nightport inspect|init|doctor|pack`; nothing here runs the contract or generates a proof.
 import {t} from './terminal-i18n.mjs';
-import os from 'node:os';
+import {pickPath,pickNewFile} from './terminal-files.mjs';
 import path from 'node:path';
 
-const expand=p=>path.resolve(p.replace(/^~(?=$|[\\/])/,os.homedir()));
 const stamp=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('')+'-'+[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join('');
 export function inspectionLines(info){
  const names=list=>list.length?list.map(x=>x.name).join(', '):t('none');
@@ -16,23 +15,24 @@ export function doctorLines(report){
  return [...failed.map(c=>`! ${c.id}: ${t(c.detail)}`),...(passed?[t('✓ Checks passed: {n}').replace('{n}',passed)]:[])];
 }
 // ui.ask(label) and ui.report(title,lines,items) throw BACK on Esc; ui.busy(title,line) returns a function that clears the message.
+// api.files may replace the folder search and listing ({root,find,list}); by default they read the current folder.
 // Resolves to {managed,tests,out}; throws BACK when the user leaves from the first question.
 export async function prepareContract(ui,api,title='1 / 4  Test source'){
  const LEFT=Symbol('left');
  const orLeft=async fn=>{try{return await fn();}catch(e){if(e.message!=='BACK')throw e;return LEFT;}};
  const working=async(line,fn)=>{const done=ui.busy(title,line);try{return await fn();}finally{done();}};
  for(;;){
-  const managed=expand(await ui.ask('Compiled contract folder'));
+  const managed=await pickPath(ui,{title,kind:'managed',...api.files});
   let info;
   try{info=await working('Reading the compiled contract…',()=>api.inspectManaged(managed));}
-  catch(e){if(await orLeft(()=>ui.report(title,['! '+t(e.message),'',managed],[['Enter another folder',''],['Back','']]))===0)continue;throw Error('BACK');}
+  catch(e){if(await orLeft(()=>ui.report(title,['! '+t(e.message),'',managed],[['Choose another folder',''],['Back','']]))===0)continue;throw Error('BACK');}
   const found=inspectionLines(info);
   for(let note=[];;){
    const source=await orLeft(()=>ui.report(title,[...found,...(note.length?['',...note]:[])],[['Create a test draft','A new tests.json with TODO inputs to fill in'],['Use existing tests','A tests.json you already wrote']]));
    if(source===LEFT)break;
-   const entered=await orLeft(()=>ui.ask(source===0?'New tests.json path':'tests.json path'));
-   if(entered===LEFT){note=[];continue;}
-   const tests=expand(entered);let hint=[];
+   const tests=await orLeft(()=>source===0?pickNewFile(ui,{title,root:api.files?.root,lines:found}):pickPath(ui,{title,kind:'tests',...api.files}));
+   if(tests===LEFT){note=[];continue;}
+   let hint=[];
    if(source===0){
     let adapter=false;
     if(info.witnesses.length){

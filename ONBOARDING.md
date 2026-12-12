@@ -1,6 +1,6 @@
 # Guided terminal launcher / 터미널 메뉴
 
-Published CLI **0.6.1-rc.4**: run `nightport` in an interactive terminal or
+Published CLI **0.6.1-rc.5**: run `nightport` in an interactive terminal or
 `nightport ui --lang en` / `nightport ui --lang ko`. Arrow keys select, Enter
 continues, Escape goes back or cancels. `--plain` uses numbered menus.
 `NIGHTPORT_LANG` also selects the language; no preference file is written.
@@ -21,11 +21,11 @@ multiple devices need a serial (`NIGHTPORT_DEVICE_SERIAL` in the TUI).
 ngrok authentication must already be configured. Results appear in the same
 terminal; confirm the phone result before Ctrl+C. History reads saved reports.
 
-## Unreleased path picker / 미배포 경로 탐색
+## rc.5 path picker / 경로 탐색
 
-The development checkout adds automatic candidates, folder browsing and direct
+rc.5 adds automatic candidates, folder browsing and direct
 input for managed directories, test JSON and bundle manifests. It also suggests
-an unused filename for a new test draft. **These controls are not in npm rc.4.**
+an unused filename for a new test draft. **These controls are included in npm rc.5; rc.4 uses typed paths.**
 See [release status](RELEASE-STATUS.md) and [design details](design/screens.md).
 The version string in a modified checkout is not proof that a feature is published.
 

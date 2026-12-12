@@ -1,15 +1,15 @@
 # NightPort: 내 컨트랙트 테스트하기
 
-현재 기준은 CLI rc.4 + APK·검증기 rc.2입니다. 설치는 [첫 PASS](../FIRST-PASS.ko.md),
+현재 기준은 CLI rc.5 + APK·검증기 rc.2입니다. 설치는 [첫 PASS](../FIRST-PASS.ko.md),
 전체 설정은 [프로젝트 CLI](../PROJECT-CLI.md)를 참고하세요.
-자동 후보 목록·폴더 탐색은 [미배포 개발 기능](../RELEASE-STATUS.md)입니다.
+자동 후보 목록·폴더 탐색은 [rc.5 기능](../RELEASE-STATUS.md)입니다.
 
 ## 컴파일·설정·실행
 
 자기 프로젝트 폴더의 WSL/Linux에서 실제 경로로 바꾸어 실행합니다.
 
 ```bash
-compact compile +0.31.0 path/to/contract.compact build/my-contract
+nightport compile --source path/to/contract.compact --managed build/my-contract
 nightport inspect --managed ./build/my-contract
 nightport init --managed ./build/my-contract --tests ./test/mobile.json
 # TODO 입력, 초기화, witness, 기대 결과를 편집
@@ -38,7 +38,7 @@ ngrok를 시작하므로 미리 설치·인증해야 합니다.
 
 ## 결과
 
-rc.4는 같은 터미널에 결과를 표시합니다. 폰에서도 완료를 확인한 뒤 Ctrl+C로 종료하세요.
+rc.5는 같은 터미널에 결과를 표시합니다. 폰에서도 완료를 확인한 뒤 Ctrl+C로 종료하세요.
 과거 결과는 `nightport report --session UUID`로 봅니다. npm 보고서는
 `~/.local/state/nightport/reports/verified`에 저장됩니다.
 

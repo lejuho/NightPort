@@ -1,6 +1,6 @@
 # NightPort typed arguments
 
-CLI rc.4 + APK/verifier rc.2; see [release status](RELEASE-STATUS.md).
+CLI rc.5 + APK/verifier rc.2; see [release status](RELEASE-STATUS.md).
 These JSON values are data, not arbitrary JavaScript expressions.
 
 | kind | Example | Runtime value |

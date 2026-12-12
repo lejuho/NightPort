@@ -27,17 +27,18 @@
 Node.js 22 이상, Linux x64 또는 WSL Ubuntu 24.04에서:
 
 ```bash
-npm install --global nightport-verified-session@0.6.1-rc.4
+npm install --global nightport-verified-session@0.6.1-rc.5
 nightport --version
 ```
 
-CLI rc.4는 APK·검증기 rc.2와 함께 사용합니다.
+CLI rc.5는 APK·검증기 rc.2와 함께 사용합니다.
 [첫 PASS 가이드](FIRST-PASS.ko.md)에서 APK·검증기 설치를 이어가세요.
-rc.4는 홈 메뉴·기록 보기·내 컨트랙트 경로 입력을 제공합니다.
-자동 후보 목록·폴더 탐색은 **미배포 개발 기능**입니다. [배포 상태](RELEASE-STATUS.md)를 참고하세요.
-자기 컨트랙트를 컴파일할 때만 Compact 0.31.0이 필요합니다.
+rc.5는 홈 메뉴·기록 보기·내 컨트랙트 경로 입력을 제공합니다.
+자동 후보 목록·폴더 탐색은 **rc.5부터 제공**됩니다. [배포 상태](RELEASE-STATUS.md)를 참고하세요.
+자기 컨트랙트를 컴파일할 때만 Compact 0.31.0이 필요합니다. `nightport compile`은
+설치된 컴파일러를 호출합니다. 기존 출력 폴더는 거부하며 실패한 출력은 검사할 수 있도록 남깁니다.
 
-rc.4는 `quickstart`로 검증기·예제 준비·환경 검사·실행을 묶고,
+rc.5는 `quickstart`로 검증기·예제 준비·환경 검사·실행을 묶고,
 같은 터미널에 결과를 자동 표시합니다.
 [통합 실행 안내](ONE-COMMAND.md)를 참고하세요.
 
@@ -70,7 +71,7 @@ node /실제/NightPort/report-server/project-cli.mjs --help
 
 ```bash
 # 기존 도구로 먼저 컴파일. 출력 폴더 이름은 자유입니다.
-compact compile +0.31.0 contracts/counter.compact build/counter
+nightport compile --source contracts/counter.compact --managed build/counter
 
 nightport inspect --managed ./build/counter
 nightport init --managed ./build/counter --tests ./test/mobile.json --name my-counter
@@ -155,7 +156,7 @@ pack은 파일 복사·JS 실행 형식 변환·manifest 검사를 수행합니�
 - 온체인 자산·지갑 연결과 외부 API를 사용하는 임의 witness는 지원하지 않습니다.
 - 지원 범위와 검증 한계는 [README.ko.md](README.ko.md)를 참고하세요. witness 출력은 PC로 전송될 수 있습니다.
 
-rc.4는 같은 터미널에 결과를 자동 표시합니다. 과거 결과는 `nightport report --session UUID`로
+rc.5는 같은 터미널에 결과를 자동 표시합니다. 과거 결과는 `nightport report --session UUID`로
 확인합니다. npm 보고서는 `~/.local/state/nightport/reports/verified`, 소스 런처는
 `report-server/reports/verified`를 사용합니다. `--reports`로 조회 위치를 선택합니다.
 개발용 CLI 연결을 해제할 때는
