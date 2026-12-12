@@ -1,5 +1,13 @@
 # PC / Android execution comparison
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 이 기능은 PC의 공식 compact-runtime 0.16.0 실행 결과와 폰이 보고한 실행 데이터를 비교합니다.
 증명의 암호학적 유효성 판정과 별도이며, 비교를 켠 케이스는 둘 중 하나라도 실패하면 테스트 FAIL입니다.
 
@@ -17,7 +25,7 @@ PC 기준 실행이 실패하면 QR을 발급하지 않습니다. 기준값 대�
 
 ## 초기 환경
 
-기존처럼 초기 private state {}, 생성자 인자 없음, undeployed 네트워크로 실행합니다.
+기본은 초기 private state {}, 생성자 인자 없음이며 [초기화](INITIALIZATION.md)로 바꿀 수 있습니다. undeployed 네트워크로 실행합니다.
 Node와 QuickJS의 시간은 manifest blockTimeSecs에 고정하고 Math.random은 거절합니다.
 증명 생성은 기존대로 난수를 사용할 수 있으며 증명 바이트 자체를 같다고 요구하지 않습니다.
 지원하지 않는 상태 직렬화(push의 불투명 인코딩 등)는 비교에서 제외하지 않고 오류로 중단합니다.
@@ -30,7 +38,8 @@ MATCH는 폰이 보고한 네 필드가 PC 기준값과 같다는 뜻입니다. 
 
 ## 실행
 
-Windows에서 install.ps1 적용 후 APK 빌드/설치.
+rc.2 APK·검증기를 사용합니다. 프로젝트 CLI pack은 실행 비교를 활성화합니다.
+아래는 이미 생성된 옛 typed-counter suite에 비교 설정을 붙이는 소스 회귀 절차입니다.
 WSL report-server에서:
 
 ```bash
@@ -45,6 +54,6 @@ Rust나 Compact 재빌드는 필요 없습니다.
 
 ## 검증 상태
 
-PC 비교/서버 테스트는 메모리 내 요청 및 모의 native/reference 실행을 사용했습니다. Kotlin 변경 코드 컴파일도 확인했습니다.
-이 환경의 npm registry DNS 연결이 실패하여 실제 compact-runtime 0.16.0 설치 및 Node 기준 실행은 확인하지 못했습니다.
-실제 기준 실행, APK 빌드, 기기 비교 결과는 위 명령으로 확인해야 합니다. 특히 Node/Kuira 직렬화 차이가 발견되면 MISMATCH나 기준 실행 오류로 표시됩니다.
+실기기 BBoard 결과는 [배포 상태](RELEASE-STATUS.md)에 기록되어 있습니다.
+새 프로젝트는 새 세션으로 확인해야 합니다. Node/Kuira 직렬화가 다르면 MISMATCH나
+기준 실행 오류로 표시합니다. 모의 verifier 테스트 통과는 실제 증명 검증이 아닙니다.

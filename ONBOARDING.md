@@ -1,59 +1,48 @@
-# Guided terminal launcher
+# Guided terminal launcher / 터미널 메뉴
 
-Run `nightport` in an interactive terminal, or `nightport ui`. Arrow keys select
-an option; Enter continues; Escape cancels. `nightport ui --plain` uses numbered
-menus. No new runtime dependencies are required.
+Published CLI **0.6.1-rc.4**: run `nightport` in an interactive terminal or
+`nightport ui --lang en` / `nightport ui --lang ko`. Arrow keys select, Enter
+continues, Escape goes back or cancels. `--plain` uses numbered menus.
+`NIGHTPORT_LANG` also selects the language; no preference file is written.
 
-The wizard selects a sample or an existing manifest, USB/ngrok/custom HTTPS,
-and (for Windows-hosted projects) whether to rebuild/install the Android app.
-It displays the command before starting it. It delegates execution to the
-existing session runner; proving and verification behavior is unchanged.
+The home menu offers Run a test, Check environment, View history and (Linux/WSL)
+Install and run example. The last option invokes the published integrated
+`quickstart --usb` flow and lets you opt into APK installation.
 
-On Windows, `scripts/start.ps1` enters Ubuntu-24.04 by default. Override with
-`-Distro <name>`. In WSL, use `node report-server/project-cli.mjs ui` from the
-checkout root, or your linked `nightport` command.
+For your own project, choose **My compiled contract / 내 컨트랙트**. Enter the
+compiled output path, create a test draft or enter an existing tests path, edit
+TODO inputs/witnesses in your editor, then rerun the static check. The wizard
+previews a new bundle directory next to the tests file and packs on confirmation.
+It cannot infer business rules or make unfinished witnesses runnable.
+
+Choose an existing bundle to enter its manifest path directly. Select USB,
+ngrok or an existing HTTPS tunnel. USB authorization is still required;
+multiple devices need a serial (`NIGHTPORT_DEVICE_SERIAL` in the TUI).
+ngrok authentication must already be configured. Results appear in the same
+terminal; confirm the phone result before Ctrl+C. History reads saved reports.
+
+## Unreleased path picker / 미배포 경로 탐색
+
+The development checkout adds automatic candidates, folder browsing and direct
+input for managed directories, test JSON and bundle manifests. It also suggests
+an unused filename for a new test draft. **These controls are not in npm rc.4.**
+See [release status](RELEASE-STATUS.md) and [design details](design/screens.md).
+The version string in a modified checkout is not proof that a feature is published.
+
+## Source-only options
+
+Built-in fixture compilation and optional debug APK rebuilds require a checkout;
+the npm package does not ship the build scripts. From the checkout root:
 
 ```powershell
-.\scripts\start.ps1
+.\scripts\start.ps1 -Distro Ubuntu-24.04 -Lang ko
 ```
 
 ```bash
-nightport help
-nightport help run
-nightport run --help
-nightport ui --plain
+node report-server/project-cli.mjs ui --lang ko
 ```
 
-USB setup uses Windows ADB through the existing dev.ps1 for Windows-drive WSL
-checkouts. Native Linux uses its installed adb. Only one authorized device is
-accepted automatically. Wireless requires ngrok authentication already configured
-in the chosen WSL distribution. The wizard does not request or store tokens.
-
-For external projects, use the existing inspect/init/pack commands first. The
-wizard accepts a completed manifest; it does not guess test inputs or witnesses.
-The CLI's existing compiler, metadata and witness restrictions remain in place.
-
-The new menu and help are English. Existing compiler/server/Android diagnostic
-logs may still contain Korean; this change is not a full localization.
-On Windows, rebuilding/installing the APK requires USB even if the subsequent
-session uses a wireless tunnel. For a WSL checkout on the Linux filesystem,
-build/install separately and use the installed APK option.
-
-## Language / 언어
-
-The wizard asks English / 한국어 unless --lang or NIGHTPORT_LANG is set.
-No preference file is written. English remains the default for non-interactive help.
-
-선택 화면에서 언어를 고르거나 아래처럼 지정하세요. 명령어·옵션명·원본 진단 로그는 변경하지 않습니다.
-
-```powershell
-.\scripts\start.ps1 -Lang ko
-.\scripts\start.ps1 -Lang en
-```
-
-```bash
-nightport ui --lang ko
-nightport help --lang ko
-nightport run --help --lang ko
-export NIGHTPORT_LANG=ko
-```
+The Windows launcher defaults to Ubuntu-24.04; select your actual distro.
+Windows-hosted checkouts can use the existing `dev.ps1` APK rebuild path.
+A rebuild/install needs USB even if the test uses wireless. Linux-home checkouts
+must build/install separately. See [DEV-SCRIPTS.md](DEV-SCRIPTS.md).

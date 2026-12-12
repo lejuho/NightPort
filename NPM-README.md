@@ -9,6 +9,12 @@ It covers installation through 2 independently verified proofs, 3 execution
 matches and 9/9 value assertions without Rust, Compact or a source checkout.
 `quickstart` downloads and hash-checks the sample automatically.
 
+Repository updates and unshipped path-picker features are tracked in the
+[release status](https://github.com/lejuho/NightPort/blob/feature/nightport-organized/RELEASE-STATUS.md).
+Published rc.4 accepts typed/pasted paths; automatic candidates and folder browsing
+are development-only. Updating this repository file does not replace the README
+inside an already-published package.
+
 ## Requirements
 
 - Node.js 22 or newer.

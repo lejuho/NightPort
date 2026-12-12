@@ -1,7 +1,15 @@
 # Ledger Map insertion scenario
 
-Uses the existing sequential runner, APK and verifier adapter 5. No Android or
-native verifier changes are included. Requires the completed private-counter patch.
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
+Uses the existing sequential runner and released rc.2 APK/verifier adapter 5.
+No additional patch installation or binary rebuild is needed.
 
 The real Compact ledger `Map<Uint<64>, Uint<64>>` stores key 7 / value 42, reads
 it on the next call, stores key 9 / value 99, then checks both entries. Every
@@ -16,7 +24,7 @@ In WSL, from report-server:
 
 ```bash
 bash build-map.sh
-# Scan the new QR in the existing APK. In another terminal:
+# After phone completion and Ctrl+C, optional detailed regression checks:
 node summarize-suites.mjs
 node check-map.mjs
 ```
@@ -29,9 +37,8 @@ Completion: four independently verified phone call proofs, four PC/phone
 execution comparisons MATCH, progress 0 -> 1 -> 2 -> 3 -> 4. No on-chain
 submission or full ledger-transition verification is performed.
 
-The patch creator could syntax-check scripts and test report validation locally.
-Compact compilation, compiled-fixture controls and phone execution must be run
-in the user's WSL/device environment.
+Run the compiled-fixture controls and phone session on the environment being tested.
+A prior report is not evidence for a new run.
 
 API reference: https://docs.midnight.network/compact/reference/ledger-adt
 This reference tracks newer releases; the build script explicitly uses 0.31.0.

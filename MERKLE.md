@@ -1,18 +1,26 @@
 # MerkleTree mobile insert/root checks
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 Compact 0.31.0 / runtime 0.16.0 / Kuira 0.1.0-alpha05 only.
 
 ## 구현
 
 NightPort의 APK asset merkle-bridge.js가 생성된 Compact 코드를 실행하기 전에 로드됩니다. 빈 트리는 공식 boundedMerkleTree 직렬화로 초기화하고, 삽입 및 루트 검사는 기존 Kuira contractQuery 네이티브 VM이 처리합니다. leafHash는 공식 mdn:lh 도메인과 정렬 정보를 기존 native persistentHashAligned로 전달해 폰에서 계산합니다. PC 해시나 루트를 대입해 실행 결과를 만드는 방식이 아닙니다.
 
-Field 입력은 PC·Android·Rust 검증기에 동일한 0.16.0 범위로 추가됩니다. 공유 입력 벡터가 Node/Rust 경계값을 검사합니다. SDK 네이티브 라이브러리는 변경하지 않지만 APK와 NightPort PC 검증기는 재빌드해야 합니다.
+Field 입력은 PC·Android·Rust 검증기에 동일한 0.16.0 범위로 추가됩니다. 공유 입력 벡터가 Node/Rust 경계값을 검사합니다. rc.2 APK·검증기는 이 기능을 포함합니다. 아래 Cargo/APK 빌드는 소스 변경을 시험할 때만 필요합니다.
 
 ## 실행
 
 WSL: export CARGO_TARGET_DIR="$HOME/.cache/nightport-native-verifier/target"; cd native-verifier; cargo test && cargo build --release
 
-PowerShell: .\scripts\dev.ps1 -Distro Ubuntu-24.04 -Fixture merkle -RebuildApk
+PowerShell: .\scripts\dev.ps1 -Distro Ubuntu-24.04 -Fixture merkle
 
 USB 모드는 -Usb를 추가합니다. ngrok은 기본 모드입니다.
 

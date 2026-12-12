@@ -1,5 +1,13 @@
 # Expected return and ledger values
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 Cases may declare `expect.result` and `expect.ledger` alongside `outcome: "prove"`.
 These checks require `executionComparison: {"mode":"proof-data-v1"}` in the packed manifest.
 The project CLI enables execution comparison when packaging tests.
@@ -45,7 +53,7 @@ cannot pass a bundle that requests them.
 ## BBoard example
 
 `external/bboard/mobile.assertions.tests.json` adds 9 value assertions across `post`
-and `takeDown`, using the unchanged upstream contract. Rebuild/install the APK once.
+and `takeDown`, using the unchanged upstream contract. Use the rc.2 APK.
 In WSL Ubuntu-24.04, from `report-server`:
 
 ```bash
@@ -75,7 +83,7 @@ expectations, not a BBoard-specific report checker.
 `expect.result`는 회로 반환값, `expect.ledger`는 호출 후 원장 필드의 기대값입니다.
 폰과 PC가 실제 값을 각각 수집하며, PC 서버가 두 값 모두 기대값과 일치하는지
 판정합니다. 증명은 유효해도 기대값이 다르면 테스트는 FAIL입니다.
-이번 관찰 기능은 APK 재빌드가 한 번 필요합니다. 이후 기대값 변경은 JSON만
+rc.2 APK는 이 관찰 기능을 포함합니다. 기대값 변경은 JSON만
 수정하고 새 번들을 만들면 됩니다. 문자열·Bytes·배열·구조체·Boolean·정수·enum을
 지원하며, 누락된 필드는 통과시키지 않습니다. `message.is_some`처럼 중첩 경로를
 지정할 수 있습니다. 전체 Map/트리 덤프나 온체인 상태 검증 기능은 아닙니다.

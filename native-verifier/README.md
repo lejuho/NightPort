@@ -1,46 +1,54 @@
-# NightPort 독립 증명 검증기 (현재 counter fixture 전용)
+# NightPort 독립 호출 증명 검증기
 
-상태: 공식 ledger-8.1.3 소스 API에 맞춰 작성했습니다. 이 작업 환경에는 Rust/Cargo가 없고 WSL 실행도 차단되어 **컴파일 및 네이티브 검증은 아직 실행하지 못했습니다.** PASS를 확인하기 전까지 앱의 independentlyVerified는 false로 유지하세요.
+현재 검증기는 counter 전용이 아닙니다. manifest에서 선택한 회로와 PC 검증 키를
+사용합니다. 배포 조합은 CLI rc.4 + Linux x64 검증기 rc.2이며,
+[첫 PASS](../FIRST-PASS.ko.md)의 `quickstart`는 빌드 없이 검증기를 설치합니다.
+[배포 상태와 실기기 검증](../RELEASE-STATUS.md)을 참고하세요.
 
-## 왜 npm Ledger로 끝내지 않았나
+## 설치와 소스 빌드
 
-추출한 3,307바이트 트랜잭션을 ledger-v8@8.1.3으로 파싱했습니다. 증명 본문 2,912바이트를 전부 0으로 바꾸어도 WASM wellFormed / apply가 성공했습니다. verifyContractProofs=true도 결과가 같았습니다. 따라서 해당 경로는 독립 암호 검증으로 사용하면 안 됩니다. 공식 Rust 소스는 proof-verifying feature가 없으면 proof_verify가 Ok(())를 반환합니다.
-
-이 구현은 그 분기를 사용하지 않고 네이티브 transient_crypto::proofs::VerifierKey::verify를 직접 호출합니다. Cargo에서 ledger 기본 feature를 끈 것은 전체 원장 검증용 내장 키를 불필요하게 포함하지 않기 위해서이며, 직접 호출한 암호 검증 함수는 feature에 따른 no-op 분기를 거치지 않습니다.
-
-## 실행 (WSL Ubuntu)
+일반 사용자는 `nightport setup --usb` 또는 신뢰한 릴리스 manifest로 설치합니다.
 
 ```bash
-cd /mnt/c/Users/USER/source/NightPort-android/native-verifier
-bash run.sh
+nightport verifier install --manifest ./verifier-release.json
+nightport verifier status
 ```
 
-Rust/Cargo가 없으면 https://rustup.rs 의 Linux 설치 안내를 따라 설치하고 새 셸에서 재실행합니다. Rust edition 2024를 지원하는 Rust 1.85 이상이 필요하며, 의존성이 더 높은 버전을 요구할 수 있으므로 최신 stable을 사용하세요. Linux C 링커가 없으면 Ubuntu의 build-essential도 필요합니다. 첫 빌드는 GitHub/Crates.io 다운로드와 네이티브 컴파일 때문에 오래 걸릴 수 있습니다. Cargo.lock이 생성되면 프로젝트에 보관하세요.
+소스 개발자는 프로젝트 루트 WSL에서 Rust/Cargo와 C 빌드 도구를 준비한 뒤:
 
-결과는 verification-input/independent-verification.json에 저장됩니다. 실행 전 NOT_RUN/false를 기록하므로 빌드 실패를 이전 PASS로 착각하지 않습니다. 원본 local-result.json은 덮어쓰지 않습니다.
+```bash
+export CARGO_TARGET_DIR="$HOME/.cache/nightport-native-verifier/target"
+cargo build --manifest-path native-verifier/Cargo.toml --release --locked
+```
 
-## PASS 조건
+런처는 `NIGHTPORT_NATIVE_VERIFIER`, 설치된 릴리스, 위 개발 빌드 순서로 검증기를
+선택합니다. 개발 빌드를 시험할 때는 환경변수로 실행 파일을 명시하세요. 설치된
+릴리스가 있으면 Cargo 빌드만으로 자동 전환되지 않습니다.
 
-1. 받은 색인의 contract/environment/cases/compatibility가 PC fixture manifest와 일치.
-2. 색인 파일 크기와 SHA-256이 PC에 있는 실제 파일과 일치. VK도 PC 파일 사용.
-3. 트랜잭션의 네트워크·주소·entry point를 확인. 현재는 intent/action/call 각각 하나인 increment만 허용.
-4. 트랜잭션에서 공개 입력을 직접 계산하고 원본 증명을 실제 네이티브 verifier로 검증.
-5. 동일 길이의 0 증명, 1비트 변조 증명, 주소를 바꾼 공개 입력을 모두 거절.
+직접 호출 형식은 `nightport-native-verifier <verification-input-dir> <fixture-dir> <output.json>`입니다.
+기존 `run.sh <project-root>`는 옛 counter verification-input 회귀용입니다.
+일반 폰 세션은 `nightport run`으로 실행하세요.
 
-세 가지 음성 대조군까지 거절한 뒤에만 independentlyVerified=true를 기록합니다. native verifier가 오류나 panic으로 중단되면 PASS로 처리하지 않습니다.
+## PASS 조건과 범위
 
-## 검증 범위
+PC fixture의 파일 크기·SHA-256·메타데이터를 검사하고, 트랜잭션의 네트워크·주소·
+entry point가 선택된 회로와 일치하는지 확인합니다. 단일 intent/action/call을
+지원하며 DUST 증명과 자산 전송은 제외합니다. 공개 입력을 트랜잭션에서 계산하고
+공식 Rust `VerifierKey::verify`로 호출 증명을 검사합니다.
 
-해당 verifier key에 대해 컨트랙트 호출 증명이 성립하는지 확인합니다. tx-params.json의 state_handle은 폰 프로세스 내부 핸들이므로 PC 상태로 사용하지 않습니다. 해당 JSON이나 폰의 local-result.json의 PASS를 검증 근거로 쓰지 않습니다.
+동일 길이의 0 증명, 1비트 변조 증명, 변경된 주소의 공개 입력을 모두 거절해야
+독립 검증 PASS입니다. 오류나 panic은 PASS로 처리하지 않습니다.
+현재 native report의 adapterVersion은 5이고 범위는 `single-contract-call-proof-only`입니다.
+이는 CLI rc 버전과 다른 식별자입니다.
 
-원장 상태 전이·수수료·서명·온체인 배포·소스 재현 빌드·PC/폰 golden 실행 비교는 검증하지 않습니다. 가상 주소 11…11에서 생성한 오프라인 테스트 증명이므로 체인 제출 성공을 의미하지 않습니다. 검증 키의 신뢰 기준은 개발자가 보관한 PC fixture입니다. 블록체인에서 키를 읽어 온 것은 아닙니다.
+전체 원장 상태 전이·수수료·서명·온체인 제출·소스 재현 빌드는 검증하지 않습니다.
+키의 신뢰 기준은 PC fixture입니다. 실행 비교와 assertion은 서버의 별도 검사이며,
+기기가 보고한 데이터 전체를 증명에 암호학적으로 결합하지 않습니다.
 
-PC 보고서 자동 업로드와 Android PASS 표시 연동은 포함하지 않습니다. 먼저 이 검증기가 원본과 변조본을 실제로 구분하는지 확인해야 합니다.
+## 구현 근거
 
-## 근거 소스
-
-- https://github.com/midnightntwrk/midnight-ledger/blob/ledger-8.1.3/ledger/src/structure.rs — ProofMarker proof_verify, proof-verifying 분기
-- https://github.com/midnightntwrk/midnight-ledger/blob/ledger-8.1.3/ledger/src/verify.rs — ContractCall.public_inputs
-- https://github.com/midnightntwrk/midnight-ledger/blob/ledger-8.1.3/transient-crypto/src/proofs.rs — VerifierKey.verify, PARAMS_VERIFIER
-
-Midnight 의존성은 위 태그의 commit b5d3e965a18e4cac17fac4f38446fc55c524439a에 고정했습니다.
+ledger-v8 WASM의 파싱/wellFormed/apply 성공을 독립 증명 검증으로 사용하지 않습니다.
+네이티브 검증기는 proof-verifying feature의 no-op 경로 대신 암호 검증을 직접 호출합니다.
+Midnight 의존성은 ledger-8.1.3의
+`b5d3e965a18e4cac17fac4f38446fc55c524439a`에 고정되어 있습니다.
+구현은 `src/main.rs`, 의존성은 `Cargo.toml`과 `Cargo.lock`을 참고하세요.

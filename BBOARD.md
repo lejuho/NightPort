@@ -1,5 +1,13 @@
 # External BBoard integration
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 Uses the unchanged `contract/src/bboard.compact` from
 https://github.com/kuiralabs/example-bboard-android at commit
 `3c252b3e30c099caaa3f4f35a81e60bd6d957703`. Source attribution and Apache-2.0
@@ -18,7 +26,7 @@ Only post/takeDown proving artifacts are copied.
 cd /mnt/c/Users/USER/source/NightPort-organized/report-server || exit 1
 node --test bboard.test.mjs compiler-types.test.mjs project-cli.test.mjs
 bash build-bboard.sh && nightport run --manifest "$(cat ../external/bboard/last-manifest.txt)"
-# For USB, add --usb to nightport run; use Windows adb reverse tcp:8787 tcp:8787.
+# For USB, add --usb; the launcher configures ADB reverse automatically.
 ```
 
 Scan the new QR with the existing NightPort APK. Both cases must run in one

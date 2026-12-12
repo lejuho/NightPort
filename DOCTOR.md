@@ -28,5 +28,6 @@ Runtime requirements cannot be fully inferred from metadata; device tests remain
 설치된 APK·브리지, 실제 증명, 메모리 사용량과 온체인 동작은 별도로 확인해야 합니다.
 생성자 인자의 정확한 타입과 witness 함수 존재·반환값도 실행 단계에서 확인합니다.
 
-After scanning a fresh QR and running, inspect summarize-suites.mjs and check-assertions.mjs in the NightPort report-server directory.
+After scanning a fresh QR and running, rc.4 shows the summary in the same terminal.
+Use `nightport report --session UUID` later. Source-only `check-assertions.mjs` is optional for detailed regression checks.
 정상 케이스는 독립 검증·실행 비교·요청한 값 검사를 확인하세요. 예상 거절은 기기 관찰이며 암호학적 증명 검증이 아닙니다.

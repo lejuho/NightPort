@@ -1,5 +1,13 @@
 # Constructor arguments and initial private state
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 Test configurations accept an optional `initialization` object. Existing configurations
 still default to no constructor arguments and an empty private-state object.
 
@@ -60,7 +68,7 @@ private state is visible to the test tooling and should contain test data.
 limit (Uint<8>) in its constructor. Its JS witness starts from private counter 10,
 checks the Boolean/Bytes values in private state, and adds the circuit's delta.
 
-Rebuild/install the APK once. No PC verifier rebuild is required for this extension.
+The rc.2 APK/verifier already support initialization; no rebuild is needed to run it.
 From `report-server` in WSL Ubuntu-24.04:
 
 ```bash
@@ -101,7 +109,7 @@ Append `--usb` to `nightport run` to use USB instead of ngrok.
 
 연속 시나리오는 초기값 10에서 시작해 11, 13으로 이어집니다. 별도 격리 번들의
 두 케이스는 각각 10에서 시작하므로 둘 다 11을 반환해야 합니다. 초기화 설정을
-바꿀 때는 새 번들만 만들면 되며, 이번 기능 도입 후 APK 재빌드는 한 번 필요합니다.
+바꿀 때는 새 번들만 만들면 됩니다. rc.2 APK는 이 기능을 포함합니다.
 
 CLI는 생성자 인자 개수와 JSON 타입 형식을 검사하고, 정확한 Compact 타입은
 PC 기준 실행에서 생성된 컨트랙트 코드가 검사합니다. 온체인 배포나 생성자

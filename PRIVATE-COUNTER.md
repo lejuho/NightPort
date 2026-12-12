@@ -1,5 +1,13 @@
 # Mutable private-state witness fixture
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 `counter-uint8` is a restricted test witness policy, not arbitrary JavaScript.
 Example: `{"kind":"counter-uint8","field":"privateCounter"}`.
 It reads the named field (missing = 0), increments once, returns the new value
@@ -25,30 +33,18 @@ private-state object is not added to the upload by this extension, but witness
 outputs and uploaded execution data can reveal private information. Error logs
 are not a privacy boundary either.
 
-## Run
+## Source fixture execution
 
-Apply install.ps1 in Windows PowerShell, then rebuild/install the APK.
-Rebuild the Rust verifier in WSL (adapterVersion 5 now recognizes the new policy):
+From the checkout root in WSL, with Compact 0.31.0 and the released APK/verifier:
 
 ```bash
-cd /mnt/c/Users/USER/source/NightPort-organized/native-verifier || exit 1
-export CARGO_TARGET_DIR="$HOME/.cache/nightport-native-verifier/target"
-cargo test --locked && cargo build --release --locked
+node scripts/dev-session.mjs --fixture private-counter --usb
 ```
 
-After success, stop the previous QR server and run:
+Results appear in the same terminal. After phone completion and Ctrl+C, optional
+fixture-specific regression checks run from `report-server`:
 
 ```bash
-cd /mnt/c/Users/USER/source/NightPort-organized/report-server || exit 1
-node --test *.test.mjs && bash build-private-counter.sh
-```
-
-The script compiles Compact, packages the fixture, then runs a real PC-runtime
-positive scenario and a private-state-reset rejection control before serving
-the QR. Scan once and run on the phone. Afterwards:
-
-```bash
-node summarize-suites.mjs
 node check-private-counter.mjs
 ```
 
@@ -58,9 +54,8 @@ count against 1, 2 or 3. This verifies this fixture, not every private state typ
 Native proof verification is still per-call, not full on-chain transition or
 cryptographic authentication of phone-reported execution data.
 
-## Validation at patch delivery
+## Validation
 
-Node regression tests: 85 passed. Android Kotlin compilation checked separately.
-WSL is inaccessible from the patch-building environment, so the new Compact
-fixture and Rust verifier must be compiled using the commands above. Actual
-phone execution and the compiled-fixture PC reset control are pending that run.
+The compiled fixture includes a PC reset control; a phone run must independently produce
+and verify the expected proofs. Unit/mock tests alone do not establish this result.
+See [release status](RELEASE-STATUS.md) for the scope of published validation.

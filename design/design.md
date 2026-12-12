@@ -1,5 +1,9 @@
 # design.md — NightPort
 
+> 디자인·구현 기록입니다. 배포 여부는 [RELEASE-STATUS.md](../RELEASE-STATUS.md)를 따릅니다.
+> 홈·기록·내 컨트랙트·통합 설치는 rc.4에 포함됩니다. 경로 자동 찾기·폴더 탐색은 미배포입니다.
+
+
 뼈대는 getdesign.md의 `linear.app` 분석본(`npx getdesign add linear.app`, 재구성본이며 Linear 공식 파일이 아님)에서 가져왔다.
 가져온 것은 규칙이다: 어두운 캔버스, 한 단계씩 올라가는 표면, 1px 헤어라인, 강조색 하나, 4px 간격 단위.
 Linear의 라벤더(#5e6ad2)는 쓰지 않고 한밤의 남색 쪽으로 옮겼다. 아래 색은 이 프로젝트에서 정한 값이며 Midnight 재단의 공식 브랜드 색이 아니다.
@@ -50,4 +54,4 @@ Linear의 라벤더(#5e6ad2)는 쓰지 않고 한밤의 남색 쪽으로 옮겼�
 - 들여쓰기 2칸. 끝난 단계는 `  ✓ 라벨  값` 한 줄.
 - 한 화면에는 질문 하나. 이전 답은 위에 한 줄씩 남는다.
 - 한글은 2열로 계산해서 자른다(`clipColumns`).
-- 색은 아직 쓰지 않는다(T5 미승인). 쓰게 되면 강조 1색 + 흐림만, `NO_COLOR` 존중.
+- 전체 화면 TUI는 accent·success·danger와 흐린 테두리를 사용한다. `NO_COLOR`와 `--plain`은 줄 단위 표시를 사용한다. 현재 흐름은 [screens.md](screens.md)를 따른다.

@@ -1,44 +1,32 @@
-# NightPort multi-case suite
+# NightPort multi-case suites
 
-QR 한 번으로 같은 컨트랙트·회로의 2~16개 케이스를 순차 실행합니다. 단일 케이스 번들도 기존 방식으로 실행됩니다.
+한 QR로 컨트랙트 하나의 케이스 1~16개를 실행합니다. 각 케이스는 증명 회로를
+선택할 수 있습니다. [다중 회로](MULTICIRCUIT.md) · [배포 상태](RELEASE-STATUS.md)
 
-## 동작
+기본은 매 케이스 초기 상태입니다. 공통 산출물은 한 번 다운로드하며 해시를 확인하고,
+케이스별 컨텍스트·키 저장소·보고서를 분리합니다. 순차 상태 전달은
+[SCENARIO.md](SCENARIO.md), 예상 거절 후 복원은 [ROLLBACK.md](ROLLBACK.md)를 따릅니다.
+독립 케이스와 달리 sequential 시나리오의 예상하지 않은 실패는 후속 실행을 중단합니다.
 
-- PC가 공통 파일과 전체 cases를 스냅샷합니다. QR 해시는 전체 번들 및 하위 케이스 해시·경로를 묶습니다.
-- 폰은 공통 산출물을 한 번 다운로드합니다. 하위 번들의 해시와 원래 케이스·환경·파일 목록이 일치하는지 확인합니다.
-- 케이스마다 새 폴더, 새 실행 컨텍스트, 새 witness provider와 키 저장소를 사용합니다. 공통 산출물은 읽기만 공유하고 매번 해시를 검사합니다.
-- 정상 케이스는 기존 PC native verifier로 검증합니다. 예상 거절은 기기 관찰과 기대값 비교입니다.
-- 실패해도 다음 케이스를 실행합니다. 결과를 보내지 못한 케이스가 하나라도 있으면 전체 결과는 INCOMPLETE입니다.
-- 동일 QR로 새 실행을 시작하면 409로 거절합니다. 재시도하려면 서버를 종료하고 새 세션을 생성하세요. 앱 종료 후 이어 실행은 미지원입니다.
+정상 호출은 native verifier로 검증합니다. 예상 거절은 기기 관찰과 PC 실행 비교이며
+독립 증명이 아닙니다. 미실행·미전송 케이스는 완료 PASS로 세지 않습니다.
+같은 QR로 새 실행을 시작할 수 없으므로 재시도는 새 서버 세션을 만드세요.
+프로세스 종료 후 이어 실행은 지원하지 않습니다.
 
-## 적용·실행
-
-Windows PowerShell에서 install.ps1을 실행한 뒤 APK를 빌드하고 설치합니다. 기존 파일은 백업하고, 로컬 변경이 발견되면 설치를 중단합니다.
-
-WSL report-server:
+## 실행과 보고서
 
 ```bash
-npm test
-node make-type-suite.mjs
-node serve-verified.mjs ../nightport-fixture-types-suite/manifest.json 8787
+nightport run --manifest ./mobile-bundle/manifest.json --usb
 ```
 
-이미 성공한 typed-counter의 다섯 번들을 사용합니다. Compact 및 Rust 재빌드는 필요 없습니다.
-정상 → bad-boolean → bad-bytes → bad-array → bad-struct → normal-after 순서로 자동 실행합니다.
-모든 케이스는 첫 normal fixture의 blockTimeSecs를 공통으로 사용합니다.
+rc.4는 같은 터미널에 결과를 표시합니다. 폰에서도 완료를 확인한 뒤 Ctrl+C로 종료하세요.
+과거 결과는 `nightport report --session UUID`로 확인합니다. npm 기본 저장 위치는
+`~/.local/state/nightport/reports/verified`, 소스 런처는 `report-server/reports/verified`입니다.
 
-## 보고서
+suite의 `summary.json`에 전체 상태와 상세 경로가 있으며 각 케이스의 `result.json`에는
+검증·비교 결과가 있습니다. source-only `summarize-suites.mjs`와 개별 check 스크립트는
+선택적인 회귀 검사입니다. 일반 사용자에게 별도 터미널은 필요하지 않습니다.
 
-PC reports/verified/<suite-id>/summary.json: 전체 상태, 케이스별 결과와 상세 파일 위치.
-PC reports/verified/<suite-id>/cases/<case-session-id>/result.json: 기존 형식의 케이스별 결과.
-폰: 다운로드 폴더/suite-summary.json 및 case-0, case-1, ... 하위 보고서.
-
-`node summarize-suites.mjs`로 가장 최근 suite를 확인합니다. 기존 summarize-tests.mjs는 단일 케이스 세션 조회용으로 유지합니다.
-기대 결과: PASS 6/6, FAIL 0, INCOMPLETE 0, 독립 검증 증명 2개. 예상 거절 4개는 independentlyVerified=false입니다.
-
-## 범위
-
-한 suite 안에서 컨트랙트와 회로는 하나입니다. 상태를 이어가는 시나리오나 실패 후 동일 상태의 롤백 검사가 아닙니다.
-기존 버전·인자·witness 제한과 호출 증명만 독립 검증하는 범위는 유지됩니다.
-서버의 케이스 격리·판정·저장·재전송 테스트는 메모리 내 요청과 모의 native verifier로 수행했습니다.
-Kotlin 변경 코드의 컴파일 및 실제 fixture 사본으로 6케이스 번들 생성도 확인했습니다. 전체 APK 빌드와 새 흐름의 실기기 실행은 사용자의 환경에서 확인해야 합니다.
+기존 typed-counter 회귀 suite는 정상 → Boolean/Bytes/array/struct 거절 → 정상 순서이며,
+기대 결과는 6/6 PASS, 독립 증명 2개입니다. 이 수치는 해당 fixture 기준이며 다른
+suite의 증명 수와 assertion 수는 설정에 따라 다릅니다.

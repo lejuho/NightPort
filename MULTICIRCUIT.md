@@ -1,9 +1,17 @@
 # NightPort: one bundle, multiple circuits
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 This extension selects a circuit by each case's `circuit` field throughout
 packing, Android execution, key installation, upload validation and native
 verification. The bundle retains every circuit descriptor and artifact.
-The native adapter is version 4; rebuild both APK and native verifier.
+The released native adapter is version 5; rc.2 APK/verifier already support this.
 
 ## First fixture
 
@@ -13,46 +21,18 @@ increment again, with one QR and no APK replacement between cases.
 Each case starts from fresh constructor state. These are independent tests,
 not a sequence accumulating a shared counter.
 
-## Apply and build (Windows PowerShell)
+## Source fixture execution
 
-Run the supplied install.ps1 with `-Project` pointing to NightPort-organized.
-It validates all original files before copying and saves overwritten files in
-nightport-backups. CRLF/LF differences are accepted; other edits are not.
-
-```powershell
-cd "$env:USERPROFILE\source\NightPort-organized"
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
-.\gradlew.bat :app:assembleDebug --console=plain
-if ($LASTEXITCODE -ne 0) { throw 'APK build failed' }
-$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb install -r '.\app\build\outputs\apk\debug\app-debug.apk'
-if ($LASTEXITCODE -ne 0) { throw 'APK install failed' }
-& $adb reverse tcp:8787 tcp:8787
-```
-
-## Native build and session (WSL)
-
-Stop any previous server on port 8787 first.
+From the checkout root in WSL, with Compact 0.31.0 and the released APK/verifier:
 
 ```bash
-cd /mnt/c/Users/USER/source/NightPort-organized/native-verifier || exit 1
-export CARGO_TARGET_DIR="$HOME/.cache/nightport-native-verifier/target"
-cargo test --locked && cargo build --release --locked
+node scripts/dev-session.mjs --fixture multicircuit --usb
 ```
 
-Only after that succeeds:
+Results appear in the same terminal. After phone completion and Ctrl+C, optional
+fixture-specific regression checks run from `report-server`:
 
 ```bash
-cd /mnt/c/Users/USER/source/NightPort-organized/report-server || exit 1
-node --test *.test.mjs && bash build-multicircuit.sh
-```
-
-Scan the new QR in NightPort. The builder uses a fresh output directory each
-time. In another WSL terminal:
-
-```bash
-cd /mnt/c/Users/USER/source/NightPort-organized/report-server || exit 1
-node summarize-suites.mjs
 node check-multicircuit.mjs
 ```
 
@@ -70,19 +50,18 @@ An explicit summary path and verifier binary may be passed as arguments.
 
 - Pinned compactc 0.31.0, runtime 0.16.0, Kuira 0.1.0-alpha05.
 - 1–16 exported proof-bearing impure circuits and 1–16 cases.
-- No shared state between cases, cross-contract calls, asset transfers,
-  constructor arguments or on-chain submission.
-- Existing input types and fixed no-argument Uint<8> witnesses are preserved.
+- This fixture uses fresh state per case. Sequential state and constructor inputs
+  are supported separately; see [scenarios](SCENARIO.md) and [initialization](INITIALIZATION.md).
+- Cross-contract calls, asset transfers and on-chain submission are unsupported.
+- Typed and restricted module witnesses are supported; see [witnesses](CLI-TYPES.md).
   Each case still supplies the compiler's full witness-name set.
 - Native verification proves validity of the selected contract-call proof.
   It does not verify the whole ledger transition, fees or signatures.
 - PC/phone execution comparison is a comparison of reported execution data;
   it is not an additional cryptographic binding of that data to the transaction.
 
-## Validation before delivery
+## Validation
 
-75 Node tests passed, including circuit-specific packing and selected verifier
-routing (native calls mocked). Kotlin compilation of the NightPort classes
-passed against cached Android/Kuira dependencies. Native Rust compilation,
-Compact compilation and actual device proof tests must be run with the commands
-above; they were not executed in the patch-building environment.
+The checker performs real re-verification when given real device reports and a native
+binary. Mocked routing tests alone do not establish proof validity. Run this fixture
+on each new runtime/device combination; see [release evidence](RELEASE-STATUS.md).

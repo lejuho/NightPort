@@ -1,5 +1,7 @@
 # NightPort 첫 PASS: 설치부터 결과까지 한 터미널에서
 
+> [Published rc.4 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
+
 [English](FIRST-PASS.md) | 한국어
 
 CLI **0.6.1-rc.4**와 기존 **rc.2 APK·검증기·BBoard 예제**를 함께 사용합니다.

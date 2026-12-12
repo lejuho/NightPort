@@ -2,9 +2,12 @@
 
 [한국어와 전체 명령](QUICKSTART-CLEAN.ko.md)
 
-This procedure validates a fresh PC toolchain with the existing phone APK and Windows ADB. It does not claim a reproducible Android build, a published release, or a successful clean-machine test until the new session passes.
+This is a maintainer source-build reproduction, not the npm installation path.
+Use [First PASS](FIRST-PASS.md) for CLI rc.4 with prebuilt rc.2 components. This
+procedure uses the existing phone APK and Windows ADB, not a reproducible Android
+build. Every reproduction needs its own new session; see [release evidence](RELEASE-STATUS.md).
 
-1. Install this patch. Review and commit source changes, including the previously untracked BBoard source/license/provenance files. Do not commit generated artifacts or secrets. Run `scripts/export-clean-source.ps1 -OutDirectory <new-directory>` in PowerShell. It refuses a dirty checkout or a commit missing required input files, and exports only HEAD plus its revision.
+1. Start from the intended committed source revision. Review and commit any intended source changes. Do not commit generated artifacts or secrets. Run `scripts/export-clean-source.ps1 -OutDirectory <new-directory>` in PowerShell. It refuses a dirty checkout or a commit missing required input files, and exports only HEAD plus its revision.
 2. In PowerShell run `wsl --install Ubuntu-24.04 --name NightPort-Clean`. Create a normal Linux user. Existing Ubuntu distributions remain unchanged; do not clone/export their filesystems, switch the default distro, or unregister them. If the name already exists, investigate before proceeding. Enter using `wsl -d NightPort-Clean`.
 3. In the new distro, install tools:
 
@@ -42,16 +45,19 @@ bash scripts/reproduce-bboard.sh "$HOME/bboard-clean-01" usb
 
 Setup installs npm dependencies from the lockfile, links the CLI, and builds the PC verifier with Cargo.lock. It never installs/rebuilds the phone APK. `clean-setup.json` records build versions and lockfile hashes; it does not certify isolation or proof validity.
 
-5. Stop old QR servers using Ctrl+C. In PowerShell, run your Windows SDK ADB executable with `devices`, verify one authorized phone, then `reverse tcp:8787 tcp:8787` (specify `-s <serial>` if needed). In the new WSL run:
+5. Stop old QR servers using Ctrl+C. Connect and authorize the phone. The source
+launcher configures ADB reverse automatically; use `--serial` for multiple devices.
+If discovery fails, set `NIGHTPORT_ADB` to the Windows adb.exe WSL path. Run:
 
 ```bash
 cd "$HOME/bboard-clean-01" || exit 1
 nightport run --manifest ./bundle/manifest.json --usb
 ```
 
-Scan the NEW QR. If downloads fail, check Windows localhost forwarding to the new WSL server. ADB lookup WARN inside Linux is acceptable when Windows ADB forwarding is configured; it is not proof of a connected phone.
+Scan the NEW QR. If downloads fail, check Windows localhost forwarding to the new WSL server. ADB reverse confirmation does not guarantee Windows-to-WSL network reachability.
 
-6. Open another terminal with `wsl -d NightPort-Clean`. Validate the NEW session only:
+6. Read the automatic summary, confirm the phone result, then Ctrl+C. In the same
+terminal, optional detailed source regression checks for the NEW session only:
 
 ```bash
 cd "$HOME/NightPort-clean/report-server" || exit 1

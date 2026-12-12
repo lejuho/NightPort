@@ -1,5 +1,13 @@
 # Expected rejection reporting
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 정상 케이스는 기존처럼 폰에서 증명하고 PC의 native verifier로 독립 검증합니다.
 거절 케이스는 폰이 보고한 실행 단계·예외 타입·assertion 코드를 서버의 manifest 기대값과 비교합니다.
 
@@ -20,7 +28,7 @@ PC는 POST /reports의 `kind:"execution-observation"`을 받아 result.json에 �
 
 WSL의 report-server에서 `npm test`, `node make-input-fixtures.mjs`를 실행합니다.
 기존에 컴파일한 guarded-counter 산출물을 사용하며 Rust 재빌드는 필요 없습니다.
-Android APK를 다시 빌드하고 설치합니다. runner 버전은 4, native adapter 버전은 3입니다.
+rc.2 APK·검증기에 거절 보고 기능이 포함돼 있어 재빌드할 필요가 없습니다.
 normal → bad-secret → bad-amount → normal을 매번 새로운 서버 세션과 QR로 실행합니다.
 `node summarize-tests.mjs`로 최근 결과를 확인합니다.
 
@@ -30,5 +38,5 @@ normal → bad-secret → bad-amount → normal을 매번 새로운 서버 세�
 ## 검증 범위
 
 PC 정책·세션·보고서 테스트는 메모리 내 HTTP handler 호출로 확인했습니다.
-실제 소켓 전송, Android 빌드 및 실기기 결과는 사용자의 환경에서 확인해야 합니다.
-독립 검증 범위는 기존 단일 호출 증명이며 온체인 상태 전이·수수료·서명·소스 재현·golden 동등성은 포함하지 않습니다.
+새 fixture의 실기기 결과는 해당 세션에서 확인합니다. BBoard 배포 검증은 [배포 상태](RELEASE-STATUS.md)를 참고하세요.
+독립 증명 검증 범위는 단일 호출입니다. PC 기준 실행 비교는 별도이며, 온체인 상태 전이·수수료·서명·소스 재현은 검증하지 않습니다. 자유 형식 Compact assertion은 [BBoard의 정확한 오류 매핑](BBOARD-EXTERNAL.md)을 참고하세요.

@@ -2,8 +2,10 @@
 
 `inspect`, `init` and `pack` now accept supported no-argument typed witnesses,
 including nested Merkle paths. The existing `uint8` and `counter-uint8` providers
-remain available only for compiler `Uint<8>` results. Arbitrary JavaScript,
-witness arguments, network callbacks and cross-contract calls remain unsupported.
+remain available only for compiler `Uint<8>` results. Witness arguments are supported
+through [restricted synchronous modules](WITNESS-MODULES.md), with optional
+[generated drafts](WITNESS-ADAPTER-INIT.md). Network callbacks, host APIs and
+cross-contract calls remain unsupported.
 
 `compiler-types.mjs` reads compiler metadata without rounding Uint64 bounds.
 The CLI checks argument types and witness result shapes; witness validation is

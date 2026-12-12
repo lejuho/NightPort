@@ -1,5 +1,13 @@
 # Portable JavaScript witnesses
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 NightPort can package a project's synchronous JavaScript witness functions and run
 the same source in Node and Android QuickJS. Existing typed constants and counter
 witnesses continue to work. Module functions may take Compact witness arguments.
@@ -79,9 +87,10 @@ continues from the last accepted state. It uses the ordinary project CLI.
 | rejected | 1 | 99 (intentional error) | 6 (attempt 7 rolled back) | 2 |
 | after | 2 | 8 | 8 | 3 |
 
-Rebuild/install the APK once. Also rebuild the PC verifier because its manifest
-validator now accepts module witness selectors; the cryptographic verifier is
-unchanged. In WSL Ubuntu-24.04, from the project root:
+The released rc.2 APK/verifier include module witnesses. For source-level verifier
+changes only, rebuild with the commands below and select the new binary explicitly
+using NIGHTPORT_NATIVE_VERIFIER. Otherwise skip Cargo and run the fixture commands.
+In WSL Ubuntu-24.04, from the project root:
 
 ```bash
 export CARGO_TARGET_DIR="$HOME/.cache/nightport-native-verifier/target"
@@ -124,4 +133,4 @@ RPC/파일 접근, 비동기 witness까지 자동으로 가져오는 기능은 �
 
 예제는 비공개 카운터를 1, 6으로 변경한 뒤 잘못된 호출에서 7을 시도합니다.
 이 호출은 거절돼 6으로 복구되고, 마지막 호출은 8을 반환해야 합니다.
-APK와 PC 검증기를 한 번 재빌드한 후 위 명령으로 실행하세요.
+rc.2 APK·검증기를 그대로 사용할 수 있습니다. Cargo 빌드는 소스 변경 시에만 필요합니다.

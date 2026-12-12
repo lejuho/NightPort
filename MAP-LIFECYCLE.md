@@ -1,5 +1,13 @@
 # Ledger Map lifecycle fixture
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 Additive test bundle for the existing sequential NightPort runner. No APK or
 Rust verifier rebuild is needed. Existing map-insert tests remain available.
 
@@ -17,7 +25,7 @@ node --test map-lifecycle-report.test.mjs && bash build-map-lifecycle.sh
 The build script first runs the compiled PC reference and three negative
 controls: stale pre-update value, reading a removed key, and declaring a
 present key absent. These are PC execution controls, not device proof tests.
-Scan the QR in the existing APK. In another terminal:
+Scan the QR; results appear automatically. After phone completion and Ctrl+C, optional detailed checks:
 
 ```bash
 node summarize-suites.mjs
@@ -28,5 +36,5 @@ Expected: 9 PASS, 9 independently verified call proofs, 9 execution comparisons
 MATCH. This tests Map<Uint<64>, Uint<64>>, not every nested map or key/value type.
 No on-chain submission or full ledger-transition verification.
 
-Patch validation: JavaScript syntax, report checker tests and installer checked
-locally. Compact compilation and device execution remain to be run in WSL/phone.
+The checks above validate this specific fixture. Re-run on new compiler/runtime/device
+combinations; they do not certify all Map layouts.

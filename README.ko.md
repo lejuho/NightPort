@@ -1,5 +1,7 @@
 # NightPort
 
+> [Published rc.4 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
+
 [English](README.md) · 한국어
 
 Compact 컨트랙트 테스트 번들을 QR로 Android 폰에 전달하고, 실제 기기에서
@@ -45,7 +47,8 @@ Ctrl+C로 종료하면 됩니다. 별도 보고서 터미널은 필요 없습니
 ## 지원 범위
 
 - 정수·Boolean·Bytes·배열·구조체·문자열 입력
-- 고정 Uint<8> witness, 비공개 카운터를 변경하는 제한된 witness 정책
+- typed 상수 witness, 비공개 카운터 정책, 인자를 받는 제한된 동기 JS witness 모듈
+- typed 생성자 인자와 초기 비공개 상태
 - 여러 회로를 포함하는 번들, 여러 케이스 일괄 실행
 - 케이스별 초기화 또는 호출 사이 공개·비공개 상태를 이어받는 시나리오
 - 성공한 호출의 PC 독립 증명 검증 및 PC/폰 실행 비교
@@ -74,6 +77,12 @@ Windows Git으로 만든 worktree에서는 Git 명령도 PowerShell에서 실행
 
 ## 최초 빌드
 
+깨끗한 체크아웃에서 APK를 빌드한다면 먼저 WSL에서 `report-server`의 `npm ci`를
+실행하고, 프로젝트 루트에서 `bash scripts/build-native-hash.sh`로 arm64 해시 브리지를
+준비합니다. Rust·Linux NDK 준비와 빌드 범위는 [MEMBERSHIP-MOBILE.md](MEMBERSHIP-MOBILE.md)를
+참고하세요. 일반 사용자는 이 절차 대신 rc.2 릴리스 APK를 설치합니다.
+디버그 APK와 릴리스 APK의 서명이 다르면 덮어쓰기 설치가 실패합니다.
+
 PowerShell, 프로젝트 루트:
 
 ```powershell
@@ -96,7 +105,14 @@ cd ../report-server
 npm ci
 ```
 
-## USB 연결
+## 소스 개발 세션: 권장 런처
+
+프로젝트 루트 WSL에서 `node scripts/dev-session.mjs --fixture map --usb`로
+환경 검사·ADB reverse·QR·자동 결과 요약을 이어갑니다. 무선은 `--usb`를 생략하면
+ngrok를 시작합니다. [전체 스크립트 옵션](DEV-SCRIPTS.md)을 참고하세요.
+아래는 런처 없이 직접 서버를 실행하는 수동 연결 절차입니다.
+
+## 직접 서버 실행: 수동 USB 연결
 
 PowerShell:
 
@@ -113,7 +129,7 @@ bash build-map.sh
 
 앱에서 새 QR을 스캔합니다. 기본 주소는 `http://127.0.0.1:8787`입니다.
 
-## 무선 연결: ngrok HTTPS
+## 직접 서버 실행: 수동 ngrok HTTPS
 
 무선 지원 APK를 한 번 설치한 뒤에는 테스트 통신에 USB가 필요 없습니다.
 폰과 PC가 같은 Wi-Fi일 필요도 없습니다. PC 서버와 ngrok은 계속 실행되어야 합니다.
@@ -201,8 +217,10 @@ assertion으로 실제 값을 검사합니다.
 
 ## 개발 검사와 상세 문서
 
+프로젝트 루트 WSL에서:
+
 ```bash
-node --test *.test.mjs
+node --test report-server/*.test.mjs scripts/dev-session.test.mjs
 ```
 
 [입력](INPUTS.md) · [타입](TYPES.md) · [일괄 실행](SUITES.md) ·

@@ -1,5 +1,13 @@
 # One-time note consumption / 널리파이어 1회 소비
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 This synthetic fixture composes the existing Merkle, Map, typed-witness and
 sequential-v2 rollback paths. It uses the public project CLI for inspect/init/pack.
 No changes to Android, Kuira or the native verifier are needed.

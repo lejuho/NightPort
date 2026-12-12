@@ -1,8 +1,8 @@
 # Execution history and performance / 실행 이력과 성능
 
-Rebuild/install the APK once after installing this patch. New reports record an app-installation UUID (not a hardware identifier), manufacturer/model, Android/API/build/ABI, package version, hashes of base and split APKs, runner and app-pinned runtime/Kuira versions. Runtime versions are declarations, not a dynamic SDK probe. Clearing app data changes the installation UUID. Measurements are device-reported, not cryptographically authenticated.
+The released rc.2 APK already includes this metadata. New reports record an app-installation UUID (not a hardware identifier), manufacturer/model, Android/API/build/ABI, package version, hashes of base and split APKs, runner and app-pinned runtime/Kuira versions. Runtime versions are declarations, not a dynamic SDK probe. Clearing app data changes the installation UUID. Measurements are device-reported, not cryptographically authenticated.
 
-APK 재빌드 후 새 실행부터 기기·앱·런타임 정보가 기록됩니다. 이전 보고서도 history에 표시하지만 정보가 없으면 성능 비교는 차단합니다. UUID는 앱 설치 단위 식별자이며 기기 하드웨어 ID가 아닙니다.
+rc.2 APK로 새 실행을 하면 기기·앱·런타임 정보가 기록됩니다. 이전 보고서도 history에 표시하지만 정보가 없으면 성능 비교는 차단합니다. UUID는 앱 설치 단위 식별자이며 기기 하드웨어 ID가 아닙니다.
 
 ```bash
 nightport history
@@ -11,7 +11,7 @@ nightport compare --baseline SESSION_A --candidate SESSION_B
 nightport compare --baseline A1,A2,A3 --candidate B1,B2,B3 --json > comparison.json
 ```
 
-Use full session UUIDs from history; these are not bundle hashes. --reports overrides the default NightPort report-server/reports/verified directory. Complete PASS suites only. Rejections are listed but excluded from timing samples. Missing timings are never zero-filled. Repeated upload retries are one session, never additional samples.
+Use full session UUIDs from history; these are not bundle hashes. --reports overrides the report directory: npm defaults to ~/.local/state/nightport/reports/verified; the source launcher uses report-server/reports/verified. Complete PASS suites only. Rejections are listed but excluded from timing samples. Missing timings are never zero-filled. Repeated upload retries are one session, never additional samples.
 
 Session QR tokens change the transport bundle hash. We remove only the suite transport descriptors and hash a canonicalized full bundle index (all cases, inputs, environment, artifacts, keys and tests remain). Identical fingerprints mean SAME_BUNDLE_REPEAT. Different fingerprints mean CHANGED_BUNDLE_COMPARISON. Each baseline/candidate group must contain one fingerprint and identical measured environment. Groups must be disjoint. Case IDs/circuits must match; changed inputs can change workload and are explicitly warned about.
 

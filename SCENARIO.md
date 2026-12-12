@@ -1,5 +1,13 @@
 # Sequential state scenarios (v1)
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 The existing suite remains fresh-state-per-case by default. Add
 `"scenario":{"mode":"sequential-v1","fields":["round"]}` to a tests.json
 configuration and `"ledgerAfter":{"round":"6"}` to each case. Integer ledger
@@ -23,35 +31,18 @@ Expected public ledger: 0 -> 1 -> 6 -> 7. Each step produces its own proof.
   remain NOT_RUN, so a failed/stopped scenario cannot become a completed PASS.
 - Retained and pending state handles are released when the scenario exits.
 
-## Installation and test
+## Source fixture execution
 
-Apply install.ps1 to NightPort-organized in Windows PowerShell. It validates
-the base files before copying and creates a timestamped backup. Rebuild and
-install the APK; the native verifier remains adapterVersion 4 and needs no
-change if the multi-circuit test already passed.
-
-```powershell
-cd "$env:USERPROFILE\source\NightPort-organized"
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
-.\gradlew.bat :app:assembleDebug --console=plain
-if ($LASTEXITCODE -ne 0) { throw 'APK build failed' }
-$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb install -r '.\app\build\outputs\apk\debug\app-debug.apk'
-if ($LASTEXITCODE -ne 0) { throw 'APK install failed' }
-& $adb reverse tcp:8787 tcp:8787
-```
-
-Stop the old QR server, then in WSL:
+From the checkout root in WSL, with Compact 0.31.0 and the released APK/verifier:
 
 ```bash
-cd /mnt/c/Users/USER/source/NightPort-organized/report-server || exit 1
-node --test *.test.mjs && bash build-scenario.sh
+node scripts/dev-session.mjs --fixture scenario --usb
 ```
 
-Scan the new QR once and execute. In another WSL terminal in report-server:
+Results appear in the same terminal. After phone completion and Ctrl+C, optional
+fixture-specific regression checks run from `report-server`:
 
 ```bash
-node summarize-suites.mjs
 node check-scenario.mjs
 ```
 
@@ -63,8 +54,8 @@ Unexpected device execution/proving/upload/comparison failures stop the run.
 ## Current limits
 
 Pinned Compact 0.31.0/runtime 0.16.0/Kuira alpha05. No assets, cross-contract
-calls, on-chain state imports, constructor arguments or expected-rejection
-steps in sequential mode. Non-asset zswap-local state is recreated each step.
+calls or on-chain state imports. Constructor arguments use [initialization](INITIALIZATION.md);
+expected-rejection steps use [sequential-v2 rollback](ROLLBACK.md), not sequential-v1. Non-asset zswap-local state is recreated each step.
 Public assertions support integer, Boolean and string fields only. Private
 state supports plain records, arrays, bigint, Uint8Array, null, safe integers,
 strings and booleans; maps/classes/functions are rejected. This is an in-memory
@@ -76,12 +67,8 @@ are compared with PC execution; they are not cryptographically bound to the
 uploaded proof by this tool. It does not prove that a sequence was accepted by
 the chain, nor check full ledger validity/fees/signatures.
 
-## Validation before device test
+## Validation
 
-79 Node tests passed, including out-of-order upload rejection, fail-stop gating
-and missing/reset/tampered ledger comparisons. The real precompiled Counter
-was run with PC runtime 0.16.0 and produced 0 -> 1 -> 6 -> 7. Kotlin compilation
-passed. The generated Android JS wrapper was exercised with a mock native state
-pool, carrying public state and private bigint data. Actual Android execution,
-native-handle lifetime behavior and proofs for this new scenario still require
-the device test above; mock tests are not evidence of cryptographic validity.
+Check a new phone session for three independently verified proofs and matching state
+observations. Mock state-pool tests do not establish native-handle behavior or proof validity.
+See [release evidence](RELEASE-STATUS.md) for the validated BBoard sequential-v2 scenario.

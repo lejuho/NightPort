@@ -1,5 +1,7 @@
 # First PASS with NightPort
 
+> [Published rc.4 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
+
 English | [한국어](FIRST-PASS.ko.md)
 
 Use CLI **0.6.1-rc.4** with the existing **rc.2 APK, verifier and BBoard example**.

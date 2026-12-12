@@ -10,6 +10,11 @@ export circuit increment(): [] {
 }
 ```
 
+This is the original starter Counter and optional localnet workflow. NightPort
+test sessions do not require a wallet, airdrop or on-chain deployment. For the
+current supported flow, see [project CLI](../PROJECT-CLI.md) and
+[release status](../RELEASE-STATUS.md).
+
 ## Toolchain (pinned)
 
 | Layer | Version |
@@ -25,15 +30,14 @@ on their own cadence.
 
 ## Build the artifacts
 
-The Android app consumes `src/managed/counter/` — `index.js` (contract
-class), `keys/increment.prover`, `keys/increment.verifier`. These are
-committed to the repo so the app builds out of the box; rebuild only
-if you edit `counter.compact`.
+The starter Gradle integration consumes `src/managed/counter/` — `contract/index.js` (contract
+class), `keys/increment.prover`, `keys/increment.verifier`. NightPort QR sessions use their downloaded bundle instead; changing a supported test
+bundle does not require rebuilding the app. Compile when you edit `counter.compact`.
 
 ```bash
 # canonical: the Midnight devtools wrapper picks the right compactc
 # version automatically (per the matrix). Same as `npm run compile`.
-compact compile src/counter.compact src/managed/counter
+compact compile +0.31.0 src/counter.compact src/managed/counter
 
 # or use the iterative dev loop (watch + auto-deploy)
 mn dev .

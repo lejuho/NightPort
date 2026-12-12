@@ -1,6 +1,7 @@
 # Merkle membership: PC fixtures and typed witnesses
 
-This patch is preparation, NOT completed mobile membership support.
+This page describes the PC-only fixture builder. Mobile support is implemented in
+the released rc.2 APK: see [MEMBERSHIP-MOBILE.md](MEMBERSHIP-MOBILE.md).
 Pinned: Compact 0.31.0, runtime 0.16.0, Kuira 0.1.0-alpha05.
 
 ## 추가한 것
@@ -21,13 +22,13 @@ node --test membership.test.mjs
 bash build-membership-pc.sh
 ```
 
-현재 환경에서 컴파일러 실행은 WSL/E_ACCESSDENIED로 막혀 있으므로 Compact 컴파일 및 새 회로 실행은 사용자 환경에서 확인해야 합니다.
+이 빌더는 PC 준비만 수행합니다. 모바일 실행은 membership 런처로 별도 시작합니다.
 
-## 모바일 실행을 막는 부분
+## 모바일 연결
 
-기존 alpha05의 SDK JS는 transientHash 네이티브 바인딩이 없으며 degradeToTransient는 입력을 그대로 돌려주는 임시 구현입니다. 머클 경로 검증은 공식 ledger의 MerklePath::root에서 두 연산을 모두 사용합니다. 삽입/루트 확인 성공은 이 경로까지 검증한 것이 아닙니다.
-
-이 패치에는 새 암호 구현이나 결과 캐시를 넣지 않았습니다. SDK 네이티브/JNI 연산과 QuickJS 연결을 추가하고 PC 테스트 벡터와 비교한 뒤 APK 증명 테스트로 진행해야 합니다. 현 상태에서는 membership QR 실행을 완료 기능으로 노출하지 않습니다. 기존 merkle/map fixture에는 영향이 없습니다.
+원본 alpha05의 transientHash/degradeToTransient 바인딩 제한은 NightPort의 별도
+네이티브 해시 브리지로 연결했습니다. 구현·범위는 [모바일 가이드](MEMBERSHIP-MOBILE.md)를
+참고하세요. PC에서 경로를 생성하는 것과 폰에서 증명하는 것은 별도 검사입니다.
 
 leaf/path는 테스트 데이터입니다. PC가 만들고 번들로 보내므로 실제 비밀을 보호하는 지갑 witness 공급기로 쓰면 안 됩니다.
 

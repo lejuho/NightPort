@@ -1,10 +1,10 @@
 # 새 WSL에서 USB로 시작하기
 
-기존 Ubuntu-24.04는 유지합니다. 새 `NightPort-Clean`에 PC 도구를 설치하고, 커밋된 소스만 옮깁니다. 기존 APK와 Windows ADB는 사용합니다. APK를 소스부터 빌드하는 검증이나 공개 배포본 검증은 이번 범위가 아닙니다. 아래 절차는 실기기에서 완료 여부를 확인해야 하는 재현 절차이며 아직 새 WSL 성공 결과가 아닙니다.
+기존 Ubuntu-24.04는 유지합니다. 새 `NightPort-Clean`에 PC 도구를 설치하고, 커밋된 소스만 옮깁니다. 기존 APK와 Windows ADB는 사용합니다. APK를 소스부터 빌드하는 검증이나 공개 배포본 검증은 이번 범위가 아닙니다. 이 문서는 유지보수자의 소스 빌드 재현 절차입니다. 일반 설치는 [첫 PASS](FIRST-PASS.ko.md)를 따르세요. [배포 검증 기록](RELEASE-STATUS.md)과 별개로 매 재현은 새 세션으로 판정합니다.
 
 ## 1. 소스와 설치 버전 준비 — PowerShell
 
-먼저 이번 패치와 앞선 변경을 검토하여 커밋하세요. `git status --short`가 비어야 합니다. 생성물·비밀키·node_modules를 추가하지 마세요.
+내보낼 소스 리비전과 의도한 변경을 검토하여 커밋하세요. `git status --short`가 비어야 합니다. 생성물·비밀키·node_modules를 추가하지 마세요.
 
 ```powershell
 cd "$env:USERPROFILE\source\NightPort-organized"
@@ -61,15 +61,9 @@ bash scripts/reproduce-bboard.sh "$HOME/bboard-clean-01" usb
 
 기존 QR 서버가 실행 중이면 해당 터미널에서 Ctrl+C로 종료하세요. 여러 WSL 서버가 같은 8787 포트를 사용하지 않도록 합니다.
 
-PowerShell:
-
-```powershell
-$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb devices
-# 정확히 한 기기가 device 상태인지 확인하세요. 여러 대라면 -s <serial>을 추가합니다.
-& $adb reverse tcp:8787 tcp:8787
-if ($LASTEXITCODE -ne 0) { throw 'ADB reverse 실패' }
-```
+인증된 USB 폰을 연결하세요. 런처가 ADB 검색·기기 선택·reverse 설정을 처리합니다.
+여러 기기는 `--serial`을 지정합니다. 검색 실패 시 `NIGHTPORT_ADB`에 Windows adb.exe의
+WSL 경로를 지정하세요.
 
 새 WSL:
 
@@ -78,11 +72,12 @@ cd "$HOME/bboard-clean-01" || exit 1
 nightport run --manifest ./bundle/manifest.json --usb
 ```
 
-같은 APK에서 새 QR을 스캔합니다. USB 환경 검사에서 ADB가 WARN이어도 Windows에서 reverse가 성공했으면 계속 진행할 수 있습니다. 다운로드가 실패하면 먼저 새 WSL 서버와 Windows localhost 전달을 확인하세요. 이 절차는 네트워크 접근 성공을 사전 보장하지 않습니다.
+같은 APK에서 새 QR을 스캔합니다. 런처에서 ADB 검색·인증·reverse가 실패하면 원인을 해결해야 합니다. 다운로드가 실패하면 먼저 새 WSL 서버와 Windows localhost 전달을 확인하세요. 이 절차는 네트워크 접근 성공을 사전 보장하지 않습니다.
 
 ## 5. 새 보고서로만 완료 판정
 
-별도 PowerShell에서 `wsl -d NightPort-Clean`으로 새 터미널을 연 뒤:
+자동 요약과 폰 결과를 확인한 뒤 Ctrl+C로 종료합니다. 아래는 같은 터미널에서 실행하는
+선택적인 상세 회귀 검사입니다. 일반 PASS 확인에 별도 터미널은 필요 없습니다.
 
 ```bash
 cd "$HOME/NightPort-clean/report-server" || exit 1

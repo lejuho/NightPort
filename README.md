@@ -1,5 +1,7 @@
 # NightPort
 
+> [Published rc.4 vs development features / 배포본과 개발 기능](RELEASE-STATUS.md)
+
 English | [한국어](README.ko.md)
 
 Run compiled Compact test bundles on an Android device without rebuilding the APK
@@ -60,9 +62,10 @@ For your own compiled contracts, continue with [the project CLI guide](PROJECT-C
 
 Pinned versions: Compact 0.31.0, compact-runtime 0.16.0, Kuira 0.1.0-alpha05.
 Supports typed test inputs, restricted witness policies, multi-circuit suites and
-sequential state fixtures. Counter, strings, mutable private-counter and Map
-insertion/readback fixtures have been exercised on a device. Other types and
-lifecycle extensions require their own test evidence.
+sequential state fixtures, typed initialization and restricted synchronous witness
+modules. Documented device fixtures include Counter, strings, private counter, Map
+lifecycle, Merkle membership, rollback, nullifier and BBoard authorization.
+Each new contract or device still requires its own execution/proof evidence.
 
 Independent verification checks individual call proofs, not complete ledger
 transitions, fees, signatures or on-chain deployment. Execution comparison uses

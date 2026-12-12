@@ -1,5 +1,13 @@
 # Stateful rollback tests / 상태 복원 테스트
 
+> Current baseline: CLI rc.4 + APK/verifier rc.2. [Installation](FIRST-PASS.md) ·
+> [Release status](RELEASE-STATUS.md). Build/check scripts below are source-checkout
+> regression tools, not npm commands. rc.4 displays results in the running terminal;
+> confirm the phone result, then Ctrl+C. Additional checkers are optional and may
+> test fixture-specific properties beyond the summary. Rebuild binaries only when
+> changing their source; the released components already contain this support.
+
+
 `sequential-v2` keeps the existing committed state until PC validation accepts a
 step. Each call snapshots native public state with `stateClone` and deep-copies
 private state. A rejected call captures attempted scalar observations, reads the
@@ -12,7 +20,7 @@ error and PC comparison both pass. Unexpected errors stop the suite.
 멤버십을 검사하므로, 실패 도중 추가한 leaf가 남아 있으면 통과하지 못합니다.
 
 ```powershell
-.\scripts\dev.ps1 -Distro Ubuntu-24.04 -Fixture rollback -RebuildApk
+.\scripts\dev.ps1 -Distro Ubuntu-24.04 -Fixture rollback
 ```
 
 ```bash
